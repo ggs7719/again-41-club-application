@@ -183,10 +183,10 @@ body,
 
 .sprite-item {
   position: absolute;
-  bottom: 0;
-  height: 86vh;
-  max-height: 760px;
-  max-width: 46vw;
+  bottom: 70px;
+  height: 64vh;
+  max-height: 580px;
+  max-width: 42vw;
   object-fit: contain;
   object-position: bottom center;
   /* 加強水彩立繪色彩飽滿度與對比，避免畫面過淡 */
@@ -199,8 +199,9 @@ body,
     opacity 0.38s ease;
 }
 
+/* 單人立繪靠右呈現 */
 .sprite-item.sprite-pos-center {
-  left: 50%;
+  left: 72%;
 }
 
 .sprite-item.sprite-pos-left {
@@ -747,8 +748,14 @@ body,
   }
 
   .sprite-item {
-    height: 70vh;
-    max-width: 78vw;
+    height: 54vh;
+    max-height: 460px;
+    bottom: 105px;
+    max-width: 72vw;
+  }
+
+  .sprite-item.sprite-pos-center {
+    left: 62%;
   }
 
   .sprite-item.sprite-pos-left {

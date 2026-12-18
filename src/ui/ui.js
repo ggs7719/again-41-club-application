@@ -368,9 +368,10 @@ export class GameUI {
     }
 
     if (hubOptions.length) {
+      const allDone = hubOptions.every((opt) => opt.completed);
       return `
         <div class="overlay-choices">
-          <div class="choices-prompt">${escapeHtml(node.hub.prompt)}</div>
+          <div class="choices-prompt">${escapeHtml(allDone ? '五個社團皆已體驗完畢，請點擊下方按鈕繼續劇情' : node.hub.prompt)}</div>
           ${hubOptions
             .map(
               (opt) => `
@@ -381,6 +382,11 @@ export class GameUI {
               `
             )
             .join('')}
+          ${
+            allDone
+              ? `<button class="btn-primary" style="margin-top:6px; padding:11px 16px; font-size:15px;" data-action="advance">全部完成，進入後續劇情 ▶</button>`
+              : ''
+          }
         </div>
       `;
     }
