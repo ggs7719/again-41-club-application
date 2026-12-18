@@ -50,6 +50,9 @@ export const CLUB_LIST = [
   { id: 'dance', name: '熱舞社', repId: 'han_ziyao', label: '熱舞社（韓子曜）' },
 ];
 
+export const CLUB_NAME_MAP = Object.fromEntries(CLUB_LIST.map((c) => [c.id, c.name]));
+export const ADDRESS_STAGE_KEYS = ['senior', 'full', 'first', 'nickname'];
+
 export const CHARACTERS = [
   {
     id: 'guo_ruoqing',

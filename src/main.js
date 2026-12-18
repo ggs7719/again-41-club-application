@@ -12,10 +12,11 @@ const ui = new GameUI(rootEl, engine);
 const params = new URLSearchParams(window.location.search);
 const previewNode = params.get('node');
 if (previewNode && NODE_MAP[previewNode]) {
+  ui.enterGame();
   engine.goToNode(previewNode);
 }
 const previewModal = params.get('modal');
 if (previewModal && ['status', 'save', 'log', 'settings'].includes(previewModal)) {
   ui.activeModal = previewModal;
-  ui.render();
+  ui.renderModalOnly();
 }

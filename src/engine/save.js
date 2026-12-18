@@ -1,12 +1,29 @@
 import { SAVE_FORMAT_VERSION, GAME_VERSION } from '../config.js';
-import { NODE_MAP } from '../story/index.js';
-import { CHARACTERS } from '../story/characters.js';
+import { ALL_NODES, NODE_MAP } from '../story/index.js';
+import { CHARACTERS, CLUB_LIST, ADDRESS_STAGE_KEYS } from '../story/characters.js';
 import { createInitialState } from './state.js';
 
 const STORAGE_PREFIX = 'again41_save_';
 const META_KEY = 'again41_meta_v1';
 
 export const SAVE_SLOTS = ['auto', 'slot1', 'slot2', 'slot3'];
+
+const CLUB_IDS = CLUB_LIST.map((c) => c.id);
+
+const SEED_LOOKUP = {};
+const REWRITE_LOOKUP = {};
+for (const node of ALL_NODES) {
+  if (node.rewrite) {
+    REWRITE_LOOKUP[node.rewrite.level] = { ...node.rewrite, atNode: node.id };
+  }
+  if (Array.isArray(node.choices)) {
+    for (const ch of node.choices) {
+      if (ch.realitySeed) {
+        SEED_LOOKUP[ch.realitySeed.id] = { ...ch.realitySeed, atNode: node.id };
+      }
+    }
+  }
+}
 
 export function createMemoryStorage() {
   const store = new Map();
@@ -62,26 +79,28 @@ function base64UrlToUtf8(b64) {
 }
 
 /**
- * 匯出進度編碼：AGN41.<v>.<payload>.<checksum>
+ * 精簡單行進度編碼：AGN41.<v>.<payload>.<checksum>
  */
 export function encodeProgressCode(state) {
-  const compact = {
-    v: SAVE_FORMAT_VERSION,
-    gv: GAME_VERSION,
-    p: state.protagonist,
-    pt: state.playthrough,
-    nid: state.currentNodeId,
-    cg: state.courage,
-    sc: state.selectedClub,
-    sat: state.saturdayExplainedTo,
-    vo: state.visitOrder,
-    eo: state.experienceOrder,
-    fl: state.flags,
-    ch: state.characters,
-    rs: state.realitySeeds,
-    rw: state.rewrites,
-    hist: state.choiceHistory,
-  };
+  const compact = [
+    state.protagonist.fullName,
+    state.protagonist.nickname,
+    state.playthrough,
+    state.currentNodeId,
+    state.courage,
+    state.selectedClub || '',
+    state.saturdayExplainedTo || '',
+    (state.visitOrder || []).map((id) => CLUB_IDS.indexOf(id)).filter((i) => i >= 0),
+    (state.experienceOrder || []).map((id) => CLUB_IDS.indexOf(id)).filter((i) => i >= 0),
+    CHARACTERS.map((c) => {
+      const cs = state.characters[c.id];
+      const addrIdx = Math.max(0, ADDRESS_STAGE_KEYS.indexOf(cs?.address || c.initialAddress));
+      return [cs?.affection ?? c.initialAffection, cs?.understanding ?? c.initialUnderstanding, addrIdx];
+    }),
+    Object.keys(state.flags || {}).filter((k) => state.flags[k]),
+    (state.realitySeeds || []).map((s) => s.id),
+    (state.rewrites || []).map((r) => r.level),
+  ];
   const json = JSON.stringify(compact);
   const payload = utf8ToBase64Url(json);
   const sig = fnv1a32(`${SAVE_FORMAT_VERSION}.${payload}`);
@@ -101,7 +120,7 @@ export function decodeProgressCode(code) {
     return { ok: false, error: '進度編碼標頭不符，請確認是否複製完整。' };
   }
   const version = Number(parts[1]);
-  if (!Number.isInteger(version) || version !== SAVE_FORMAT_VERSION) {
+  if (!Number.isInteger(version) || (version !== 1 && version !== SAVE_FORMAT_VERSION)) {
     return { ok: false, error: `進度編碼版本不相容（v${parts[1]}）。` };
   }
   const payload = parts[2];
@@ -110,9 +129,69 @@ export function decodeProgressCode(code) {
   if (sig !== expectedSig) {
     return { ok: false, error: '進度編碼檢查碼驗證失敗，編碼可能已損毀或輸入錯誤。' };
   }
+
   try {
     const json = base64UrlToUtf8(payload);
     const data = JSON.parse(json);
+
+    // 支援 v2 精簡陣列格式
+    if (version === 2 && Array.isArray(data) && data.length >= 13) {
+      const [
+        fullName,
+        nickname,
+        pt,
+        nid,
+        cg,
+        sc,
+        sat,
+        voIdx,
+        eoIdx,
+        chArr,
+        flArr,
+        rsIds,
+        rwLevels,
+      ] = data;
+      if (typeof nid !== 'string' || !NODE_MAP[nid]) {
+        return { ok: false, error: '進度編碼內的場景節點不存在。' };
+      }
+      const base = createInitialState({
+        fullName,
+        nickname,
+        playthrough: Number(pt) || 1,
+        startNodeId: nid,
+      });
+      base.courage = Number(cg) || 0;
+      base.selectedClub = sc || null;
+      base.saturdayExplainedTo = sat || null;
+      base.visitOrder = Array.isArray(voIdx) ? voIdx.map((i) => CLUB_IDS[i]).filter(Boolean) : [];
+      base.experienceOrder = Array.isArray(eoIdx) ? eoIdx.map((i) => CLUB_IDS[i]).filter(Boolean) : [];
+      if (Array.isArray(chArr)) {
+        CHARACTERS.forEach((c, idx) => {
+          const tuple = chArr[idx];
+          if (Array.isArray(tuple)) {
+            base.characters[c.id] = {
+              affection: Number(tuple[0]) ?? c.initialAffection,
+              understanding: Number(tuple[1]) ?? c.initialUnderstanding,
+              address: ADDRESS_STAGE_KEYS[tuple[2]] || c.initialAddress,
+            };
+          }
+        });
+      }
+      if (Array.isArray(flArr)) {
+        flArr.forEach((k) => {
+          base.flags[k] = true;
+        });
+      }
+      base.realitySeeds = Array.isArray(rsIds)
+        ? rsIds.map((id) => SEED_LOOKUP[id] || { id, label: id, desc: '' })
+        : [];
+      base.rewrites = Array.isArray(rwLevels)
+        ? rwLevels.map((lvl) => REWRITE_LOOKUP[lvl] || { level: lvl, title: `${lvl} 改寫`, detail: '' })
+        : [];
+      return { ok: true, state: base };
+    }
+
+    // 向下相容 v1 物件格式
     if (!data || typeof data.nid !== 'string' || !NODE_MAP[data.nid]) {
       return { ok: false, error: '進度編碼內的場景節點不存在。' };
     }

@@ -159,7 +159,9 @@ test('3 手動存檔＋自動存檔＋進度編碼匯出匯入，錯誤編碼不
   assert.ok(slots.every((s) => s.record !== null));
 
   const code = engine.exportCode();
-  assert.ok(code.startsWith('AGN41.1.'));
+  assert.ok(code.startsWith('AGN41.2.'));
+  assert.ok(!code.includes('\n'));
+  assert.ok(code.length < 300);
 
   // 錯誤編碼測試：檢查碼竄改，不應覆蓋現有狀態
   const corrupted = code.slice(0, -3) + 'xxx';
