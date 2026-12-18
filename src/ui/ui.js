@@ -55,6 +55,10 @@ export class GameUI {
     this.currentBgUrl = '';
     this.spriteNodes = new Map();
 
+    document.addEventListener('fullscreenchange', () => {
+      if (this.screen === 'game') this.render();
+    });
+
     this.engine.subscribe(() => this.render());
     this.bindGlobalKeys();
     this.render();
@@ -187,6 +191,18 @@ export class GameUI {
     if (this.engine.audio) this.engine.audio.unlock();
     this.autoPlaying = false;
     this.engine.skipUntilStop();
+  }
+
+  toggleFullscreen() {
+    const doc = document;
+    const el = doc.documentElement;
+    if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) Promise.resolve(req.call(el)).catch(() => {});
+    } else {
+      const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
+      if (exit) Promise.resolve(exit.call(doc)).catch(() => {});
+    }
   }
 
   render() {
@@ -346,6 +362,7 @@ export class GameUI {
         <button class="tool-btn ${this.autoPlaying ? 'active' : ''}" data-action="toggle-auto">自動</button>
         <button class="tool-btn" data-action="skip">快轉跳過</button>
         <button class="tool-btn" data-action="modal-settings">設定</button>
+        <button class="tool-btn ${document.fullscreenElement ? 'active' : ''}" data-action="toggle-fullscreen">${document.fullscreenElement ? '退全螢幕' : '全螢幕'}</button>
         <button class="tool-btn" data-action="go-title">標題</button>
       </div>
     `;
@@ -1015,6 +1032,7 @@ export class GameUI {
           if (action === 'advance') this.handleAdvance();
           if (action === 'toggle-auto') this.toggleAutoPlay();
           if (action === 'skip') this.handleSkip();
+          if (action === 'toggle-fullscreen') this.toggleFullscreen();
           if (action === 'go-title') this.returnToTitle();
           if (action === 'hide-dialog') {
             this.dialogHidden = true;

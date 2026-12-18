@@ -183,7 +183,7 @@ body,
 
 .sprite-item {
   position: absolute;
-  bottom: calc(70px + 20vh);
+  bottom: calc(70px + 10vh);
   height: 57.6vh;
   max-height: 522px;
   max-width: 38vw;
@@ -216,7 +216,7 @@ body,
 .sprite-item.sprite-prop {
   height: 32.4vh;
   max-height: 279px;
-  bottom: calc(185px + 20vh);
+  bottom: calc(185px + 10vh);
   max-width: 31vw;
 }
 
@@ -225,13 +225,13 @@ body,
   height: 54vh;
   max-height: 486px;
   max-width: 61vw;
-  bottom: calc(145px + 20vh);
+  bottom: calc(145px + 10vh);
   left: 50%;
 }
 
 /* 沈宸夏等半身立繪保留胸口與兩隻不對稱袖子 */
 .sprite-item.sprite-halfbody {
-  bottom: calc(120px + 20vh);
+  bottom: calc(120px + 10vh);
   height: 52.2vh;
   max-height: 459px;
 }
@@ -915,13 +915,13 @@ body,
 
   .toolbar-actions {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
     width: 100%;
   }
 
   .tool-btn {
-    padding: 5px 4px;
+    padding: 4px 3px;
     font-size: 11px;
     text-align: center;
     white-space: nowrap;
@@ -930,30 +930,30 @@ body,
   }
 
   .sprite-item {
-    height: 66vh;
-    max-height: 560px;
-    bottom: 115px;
+    height: 68vh;
+    max-height: 580px;
+    bottom: 85px;
     max-width: 84vw;
   }
 
   .sprite-item.sprite-prop {
     height: 36vh;
     max-height: 290px;
-    bottom: 165px;
+    bottom: 135px;
     max-width: 68vw;
   }
 
   .sprite-item.sprite-wide-teacher {
     height: 48vh;
     max-width: 94vw;
-    bottom: 145px;
+    bottom: 115px;
     left: 50%;
   }
 
   .sprite-item.sprite-halfbody {
-    bottom: 120px;
-    height: 62vh;
-    max-height: 520px;
+    bottom: 92px;
+    height: 64vh;
+    max-height: 540px;
   }
 
   .sprite-item.sprite-pos-center {
@@ -992,46 +992,60 @@ body,
   }
 
   .dialog-wrapper {
-    padding: 0 6px 6px;
+    padding: 0 6px 5px;
     width: 100%;
     max-width: 100%;
-    gap: 5px;
+    gap: 4px;
   }
 
   .dialog-box {
     width: 100%;
     max-width: 100%;
-    padding: 8px 10px 9px;
-    border-radius: 14px;
+    padding: 6px 9px 7px;
+    border-radius: 12px;
   }
 
   .dialog-header {
-    gap: 4px;
-    margin-bottom: 4px;
-    padding-bottom: 4px;
+    gap: 3px;
+    margin-bottom: 3px;
+    padding-bottom: 3px;
   }
 
   .speaker-name {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .dialog-text {
-    font-size: 13.5px;
-    line-height: 1.48;
-    min-height: 46px;
+    font-size: 12px;
+    line-height: 1.42;
+    min-height: 36px;
     word-break: break-word;
     overflow-wrap: anywhere;
   }
 
   .dialog-footer {
-    margin-top: 5px;
+    margin-top: 3px;
+    font-size: 10px;
+  }
+
+  .next-btn {
+    padding: 4px 10px;
     font-size: 11px;
   }
 
   .status-bar-inline {
-    font-size: 10.5px;
-    gap: 4px;
+    font-size: 10px;
+    gap: 3px;
     max-width: 100%;
+  }
+
+  .stat-pill {
+    padding: 2px 6px;
+  }
+
+  .addr-badge {
+    font-size: 10px;
+    padding: 1px 6px;
   }
 
   .lightbox-char-card {
