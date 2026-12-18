@@ -212,6 +212,30 @@ body,
   left: 74%;
 }
 
+/* 局部道具特寫（主管手指、拿飲料、拿手機、申請表）避免過大 */
+.sprite-item.sprite-prop {
+  height: 36vh;
+  max-height: 310px;
+  bottom: 185px;
+  max-width: 34vw;
+}
+
+/* 地理老師為 16:9 寬畫幅講桌立繪，需置中拉高避免被對話框遮住 */
+.sprite-item.sprite-wide-teacher {
+  height: 60vh;
+  max-height: 540px;
+  max-width: 68vw;
+  bottom: 145px;
+  left: 50%;
+}
+
+/* 沈宸夏等半身立繪保留胸口與兩隻不對稱袖子 */
+.sprite-item.sprite-halfbody {
+  bottom: 120px;
+  height: 58vh;
+  max-height: 510px;
+}
+
 .sprite-item.entering {
   opacity: 0;
   transform: translateX(-50%) translateY(14px) scale(0.97);
@@ -293,24 +317,25 @@ body,
   border-color: #fff;
 }
 
-/* 中央選擇／Hub 區 */
+/* 中央選擇／Hub 區：桌面置於偏左下方，避免遮擋右側角色臉部 */
 .overlay-slot {
   position: relative;
   z-index: 8;
-  margin: auto;
+  margin: auto 0 12px 0;
+  padding-left: 10vw;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   width: 100%;
   pointer-events: none;
 }
 
 .overlay-choices {
   pointer-events: auto;
-  width: min(680px, 92vw);
+  width: min(560px, 50vw);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px;
+  gap: 8px;
+  padding: 14px 16px;
   background: rgba(252, 248, 240, 0.94);
   border: 1px solid var(--paper-border);
   border-radius: 16px;
@@ -411,10 +436,81 @@ body,
   color: #991b1b;
 }
 
+.feedback-chip.kind-address_up.stage-first {
+  background: #ffedd5;
+  border-color: #d46a28;
+  color: #9a3412;
+}
+
+.feedback-chip.kind-address_up.stage-nickname,
 .feedback-chip.kind-address_up {
   background: #fce7f3;
-  border-color: #db2777;
+  border-color: #c85a7c;
   color: #9d174d;
+}
+
+/* 對話框與回顧內的稱呼文字顏色 */
+.addr-text-senior { color: var(--addr-senior); font-weight: 700; }
+.addr-text-full { color: var(--addr-full); font-weight: 700; }
+.addr-text-first { color: var(--addr-first); font-weight: 700; }
+.addr-text-nickname { color: var(--addr-nickname); font-weight: 700; }
+
+.dialog-wrapper.ui-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.restore-ui-pill {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 25;
+  background: rgba(34, 36, 48, 0.8);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.gallery-card {
+  background: #fff;
+  border: 1px solid rgba(140, 118, 96, 0.28);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #ece5d8;
+}
+
+.gallery-locked {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ebe4d7;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.gallery-caption {
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .dialog-box {
@@ -754,6 +850,26 @@ body,
     max-width: 72vw;
   }
 
+  .sprite-item.sprite-prop {
+    height: 30vh;
+    max-height: 240px;
+    bottom: 175px;
+    max-width: 60vw;
+  }
+
+  .sprite-item.sprite-wide-teacher {
+    height: 42vh;
+    max-width: 92vw;
+    bottom: 165px;
+    left: 50%;
+  }
+
+  .sprite-item.sprite-halfbody {
+    bottom: 135px;
+    height: 50vh;
+    max-height: 410px;
+  }
+
   .sprite-item.sprite-pos-center {
     left: 62%;
   }
@@ -764,6 +880,28 @@ body,
 
   .sprite-item.sprite-pos-right {
     left: 72%;
+  }
+
+  .overlay-slot {
+    padding: 0 8px 8px;
+    justify-content: center;
+  }
+
+  .overlay-choices {
+    width: 100%;
+    max-width: 96vw;
+  }
+
+  .feedback-strip {
+    max-width: 96vw;
+  }
+
+  .feedback-chip {
+    white-space: normal;
+    word-break: break-word;
+    max-width: 92vw;
+    text-align: center;
+    font-size: 12px;
   }
 
   .dialog-wrapper {

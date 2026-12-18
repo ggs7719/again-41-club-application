@@ -1,6 +1,25 @@
-import { GAME_VERSION, GAME_TITLE, DEFAULT_PROTAGONIST } from '../config.js';
+import { GAME_VERSION, GAME_TITLE } from '../config.js';
 import { BG_ASSETS, CG_ASSETS, CHAR_ASSETS } from '../story/assets.js';
-import { CHARACTERS, ADDRESS_STAGES, CLUB_NAME_MAP } from '../story/characters.js';
+import { CHARACTERS, ADDRESS_STAGES, CLUB_NAME_MAP, CLUB_LIST } from '../story/characters.js';
+import { AUTO_SPEED_PRESETS } from '../engine/state.js';
+
+const PROP_SPRITE_KEYS = new Set([
+  'manager:finger',
+  'protagonist:drinks',
+  'protagonist:phone',
+  'protagonist:application',
+]);
+
+const CG_GALLERY_LIST = [
+  { key: 'prologue_club_fair', title: '序章：迎新社團博覽會' },
+  { key: 'reality_ripple', title: '序章：痕跡層（L1）現實漣漪' },
+  { key: 'saturday_misunderstanding', title: '第一章：週六的五種誤會' },
+  { key: 'ending_guo_ruoqing', title: '康輔社結尾：郭若晴' },
+  { key: 'ending_liu_yian', title: '手語社結尾：劉以安' },
+  { key: 'ending_li_kexin', title: '文藝社結尾：李可芯' },
+  { key: 'ending_gu_qingyi', title: '輕音社結尾：顧清漪' },
+  { key: 'ending_han_ziyao', title: '熱舞社結尾：韓子曜' },
+];
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -10,21 +29,30 @@ function escapeHtml(str) {
     .replaceAll('"', '&quot;');
 }
 
+function getSpriteExtraClass(sp) {
+  if (PROP_SPRITE_KEYS.has(`${sp.char}:${sp.expr}`)) return 'sprite-prop';
+  if (sp.char === 'geography_teacher') return 'sprite-wide-teacher';
+  if (sp.char === 'shen_chenxia') return 'sprite-halfbody';
+  return '';
+}
+
 export class GameUI {
   constructor(rootEl, engine) {
     this.root = rootEl;
     this.engine = engine;
     this.screen = 'title'; // 'title' | 'game'
-    this.activeModal = null; // 'status' | 'save' | 'log' | 'settings' | null
+    this.activeModal = null; // 'status' | 'save' | 'log' | 'settings' | 'gallery' | null
     this.autoPlaying = false;
     this.autoTimer = null;
     this.saveMessage = null;
+    this.pendingOverwriteSlot = null;
+    this.logOrder = 'asc'; // 'asc' (從早到晚) | 'desc'
+    this.dialogHidden = false;
 
-    // 雙層背景與立繪追蹤狀態，避免每次重繪閃爍
     this.stageMounted = false;
     this.activeBgSlot = 'a';
     this.currentBgUrl = '';
-    this.spriteNodes = new Map(); // charKey -> HTMLImageElement
+    this.spriteNodes = new Map();
 
     this.engine.subscribe(() => this.render());
     this.bindGlobalKeys();
@@ -33,6 +61,7 @@ export class GameUI {
 
   enterGame() {
     this.screen = 'game';
+    this.dialogHidden = false;
     this.stageMounted = false;
     this.currentBgUrl = '';
     this.spriteNodes.clear();
@@ -43,11 +72,49 @@ export class GameUI {
     this.autoPlaying = false;
     if (this.autoTimer) clearTimeout(this.autoTimer);
     this.activeModal = null;
+    this.dialogHidden = false;
     this.screen = 'title';
     this.stageMounted = false;
     this.currentBgUrl = '';
     this.spriteNodes.clear();
     this.render();
+  }
+
+  /**
+   * 依稱呼階段為說話者與內文中的人名／暱稱著色
+   */
+  formatRichAddressHtml(rawText, { isSpeaker = false, speakerCharId = null } = {}) {
+    const formatted = this.engine.getFormattedText(rawText || '');
+    let html = escapeHtml(formatted);
+    const st = this.engine.state;
+    const { fullName, nickname } = st.protagonist;
+
+    // 說話者本身若對應主要角色，依其對主角的稱呼階段上色
+    if (isSpeaker && speakerCharId && st.characters[speakerCharId]) {
+      const stage = st.characters[speakerCharId].address;
+      return `<span class="addr-text-${stage}">${html}</span>`;
+    }
+    if (isSpeaker && formatted === fullName) {
+      return `<span class="addr-text-full">${html}</span>`;
+    }
+
+    // 內文人名著色：主角暱稱（粉金）、主角全名（灰藍）、其他已登場角色姓名（依其稱呼階段）
+    if (nickname && nickname !== fullName) {
+      const escNick = escapeHtml(nickname);
+      html = html.replaceAll(escNick, `<span class="addr-text-nickname">${escNick}</span>`);
+    }
+    if (fullName) {
+      const escFull = escapeHtml(fullName);
+      html = html.replaceAll(escFull, `<span class="addr-text-full">${escFull}</span>`);
+    }
+    for (const c of CHARACTERS) {
+      const escChar = escapeHtml(c.name);
+      if (html.includes(escChar)) {
+        const stage = st.characters[c.id]?.address || c.initialAddress;
+        html = html.replaceAll(escChar, `<span class="addr-text-${stage}">${escChar}</span>`);
+      }
+    }
+    return html;
   }
 
   bindGlobalKeys() {
@@ -60,6 +127,12 @@ export class GameUI {
         return;
       }
       if (this.screen !== 'game') return;
+      if (this.dialogHidden && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) {
+        e.preventDefault();
+        this.dialogHidden = false;
+        this.render();
+        return;
+      }
       const node = this.engine.getCurrentNode();
       if (node?.inputName && !this.engine.state.flags[`named_${node.id}`]) return;
       if (e.key === ' ' || e.key === 'Enter') {
@@ -89,7 +162,7 @@ export class GameUI {
 
   scheduleAutoStep() {
     if (!this.autoPlaying) return;
-    const delay = this.engine.state.settings.autoSpeed || 2200;
+    const delay = this.engine.state.settings.autoSpeed || AUTO_SPEED_PRESETS.medium;
     this.autoTimer = setTimeout(() => {
       if (!this.autoPlaying) return;
       const res = this.engine.advance();
@@ -123,8 +196,13 @@ export class GameUI {
   renderTitleScreen() {
     const slots = this.engine.saveManager.listSlots();
     const latestSave = slots.find((s) => s.record !== null);
-    const bar = this.engine.getDialogBarStatus();
+    const maxPt = this.engine.meta.maxPlaythrough || 1;
+    const unlockedCount = (this.engine.meta.unlockedEndings || []).length;
     const bgUrl = BG_ASSETS.school_gate_fair;
+
+    const isLatestCompleted = Boolean(
+      latestSave?.record?.summary?.isChapterEnd && latestSave?.record?.summary?.chapter === '第一章'
+    );
 
     this.root.innerHTML = `
       <div class="title-screen" style="background-image: url('${bgUrl}')">
@@ -137,16 +215,19 @@ export class GameUI {
           </p>
           <div class="title-actions">
             <button class="title-btn primary" data-title-action="start-new">
-              開始新遊戲（第 ${bar.playthrough} 輪${bar.playthrough >= 2 ? ' · 全選項預覽已解鎖' : ''}）
+              ${maxPt >= 2 ? `開始第 ${maxPt} 輪（全選項預覽已解鎖）` : '開始新遊戲（第 1 輪）'}
             </button>
             <button class="title-btn" data-title-action="continue" ${!latestSave ? 'disabled' : ''}>
               ${
                 latestSave
-                  ? `繼續遊戲（${escapeHtml(latestSave.record.summary.chapter)} · ${escapeHtml(latestSave.record.summary.scene)}）`
+                  ? isLatestCompleted
+                    ? `檢視上次結尾（${escapeHtml(latestSave.record.summary.completedEnding || '第一章完')}）`
+                    : `繼續遊戲（${escapeHtml(latestSave.record.summary.chapter)} · ${escapeHtml(latestSave.record.summary.scene)}）`
                   : '繼續遊戲（尚無存檔）'
               }
             </button>
             <button class="title-btn" data-title-action="open-save">讀取存檔 / 輸入進度編碼</button>
+            <button class="title-btn" data-title-action="open-gallery">結尾與 CG 鑑賞（已收集 ${unlockedCount}/5）</button>
             <button class="title-btn" data-title-action="open-settings">遊戲設定</button>
           </div>
           <div class="version-tag">${escapeHtml(GAME_VERSION)}</div>
@@ -160,7 +241,7 @@ export class GameUI {
         if (this.engine.audio) this.engine.audio.unlock();
         const act = btn.getAttribute('data-title-action');
         if (act === 'start-new') {
-          this.engine.startNewPlaythrough({ playthrough: bar.playthrough });
+          this.engine.startNewPlaythrough({ playthrough: maxPt >= 2 ? maxPt : 1 });
           this.enterGame();
         }
         if (act === 'continue' && latestSave) {
@@ -169,7 +250,12 @@ export class GameUI {
         }
         if (act === 'open-save') {
           this.saveMessage = null;
+          this.pendingOverwriteSlot = null;
           this.activeModal = 'save';
+          this.renderModalOnly();
+        }
+        if (act === 'open-gallery') {
+          this.activeModal = 'gallery';
           this.renderModalOnly();
         }
         if (act === 'open-settings') {
@@ -193,6 +279,7 @@ export class GameUI {
         <header class="top-toolbar" id="top-toolbar"></header>
         <div class="overlay-slot" id="overlay-slot"></div>
         <section class="dialog-wrapper" id="dialog-wrapper"></section>
+        <div id="restore-ui-slot"></div>
         <div id="modal-slot"></div>
       </div>
     `;
@@ -209,7 +296,7 @@ export class GameUI {
 
     stage.className = `game-stage timeline-${node?.timeline || 'adult'} ${state.settings.reducedMotion ? 'reduced-motion' : ''}`;
 
-    // 1. 雙層背景平滑交叉淡入淡出
+    // 1. 雙層背景交叉淡入淡出
     const bgUrl = node?.bg ? BG_ASSETS[node.bg] : '';
     if (bgUrl && bgUrl !== this.currentBgUrl) {
       this.currentBgUrl = bgUrl;
@@ -224,25 +311,25 @@ export class GameUI {
       this.activeBgSlot = nextSlot;
     }
 
-    // 2. CG 層
+    // 2. CG 層（有 CG 時清空立繪以免重複人物或半透明殘影）
     const cgLayer = stage.querySelector('#cg-layer');
     const cgUrl = node?.cg ? CG_ASSETS[node.cg] : '';
     if (cgUrl) {
       cgLayer.style.backgroundImage = `url('${cgUrl}')`;
       cgLayer.classList.add('active');
+      this.updateSprites(stage.querySelector('#sprites-layer'), [], true);
     } else {
       cgLayer.classList.remove('active');
+      this.updateSprites(stage.querySelector('#sprites-layer'), node?.sprites || [], false);
     }
 
-    // 3. 立繪層（保留同角色 DOM，平滑滑移與單雙人轉換動態）
-    this.updateSprites(stage.querySelector('#sprites-layer'), node?.sprites || []);
-
-    // 4. 頂部工具列
+    // 4. 頂部工具列（含第一章星期指示）
     const toolbar = stage.querySelector('#top-toolbar');
     toolbar.innerHTML = `
       <div class="scene-badge">
         <span>${escapeHtml(node?.scene || '')}</span>
-        <span class="round-pill">第 ${bar.playthrough} 輪${bar.playthrough >= 2 ? ' · 預覽開啟' : ''}</span>
+        ${bar.dayLabel ? `<span class="round-pill">${escapeHtml(bar.dayLabel)}</span>` : ''}
+        <span class="round-pill">第 ${bar.playthrough} 輪${bar.playthrough >= 2 ? ' · 預覽' : ''}</span>
       </div>
       <div class="toolbar-actions">
         <button class="tool-btn" data-action="modal-status">狀態(7人)</button>
@@ -262,23 +349,30 @@ export class GameUI {
     const overlaySlot = stage.querySelector('#overlay-slot');
     overlaySlot.innerHTML = this.renderCenterOverlay({ node, needsNameInput, choices, hubOptions });
 
-    // 6. 對話框
-    const speaker = this.engine.getFormattedText(node?.speaker || '');
-    const text = this.engine.getFormattedText(node?.text || '');
+    // 6. 對話框（含稱呼內文著色與隱藏對話框按鈕）
+    const speakerHtml = this.formatRichAddressHtml(node?.speaker || '', {
+      isSpeaker: true,
+      speakerCharId: node?.focusChar || null,
+    });
+    const textHtml = this.formatRichAddressHtml(node?.text || '');
     const dialogWrapper = stage.querySelector('#dialog-wrapper');
+    dialogWrapper.className = `dialog-wrapper ${this.dialogHidden ? 'ui-hidden' : ''}`;
     dialogWrapper.innerHTML = `
       ${
         this.engine.lastFeedback.length
           ? `<div class="feedback-strip">
               ${this.engine.lastFeedback
-                .map((fb) => `<span class="feedback-chip kind-${fb.kind || 'stat'}">${escapeHtml(fb.label)}</span>`)
+                .map(
+                  (fb) =>
+                    `<span class="feedback-chip kind-${fb.kind || 'stat'} ${fb.stage ? `stage-${fb.stage}` : ''}">${escapeHtml(fb.label)}</span>`
+                )
                 .join('')}
             </div>`
           : ''
       }
       <div class="dialog-box" data-action="advance">
         <div class="dialog-header">
-          <div class="speaker-name">${escapeHtml(speaker)}</div>
+          <div class="speaker-name">${speakerHtml}</div>
           <div class="status-bar-inline">
             ${
               bar.character
@@ -289,47 +383,59 @@ export class GameUI {
             <span class="stat-pill">勇氣 ${bar.courage}/20</span>
           </div>
         </div>
-        <div class="dialog-text">${escapeHtml(text)}</div>
+        <div class="dialog-text">${textHtml}</div>
         <div class="dialog-footer">
           <span class="version-tag">${escapeHtml(GAME_VERSION)}</span>
-          ${
-            !choices.length && !hubOptions.length && !needsNameInput && !node?.chapterEnd
-              ? `<button class="next-btn" data-action="advance">繼續 ▶</button>`
-              : `<span>${node?.chapterEnd ? '章節已結束' : '請完成上方選擇'}</span>`
-          }
+          <div class="slot-actions">
+            <button class="btn-secondary" style="padding:4px 10px; font-size:12px;" data-action="hide-dialog">隱藏對話框</button>
+            ${
+              !choices.length && !hubOptions.length && !needsNameInput && !node?.chapterEnd
+                ? `<button class="next-btn" data-action="advance">繼續 ▶</button>`
+                : `<span style="align-self:center;">${node?.chapterEnd ? '章節已結束' : '請完成選擇'}</span>`
+            }
+          </div>
         </div>
       </div>
     `;
+
+    const restoreSlot = stage.querySelector('#restore-ui-slot');
+    restoreSlot.innerHTML = this.dialogHidden
+      ? `<button class="restore-ui-pill" data-action="show-dialog">顯示對話框</button>`
+      : '';
 
     this.bindStageEvents();
     this.renderModalOnly();
   }
 
-  updateSprites(container, targetSprites) {
+  updateSprites(container, targetSprites, immediateClear = false) {
     if (!container) return;
-    const nextKeys = new Set(targetSprites.map((s) => s.char));
+    if (immediateClear) {
+      this.spriteNodes.clear();
+      container.innerHTML = '';
+      return;
+    }
 
-    // 退場：不在新清單內的角色平滑淡出移除
+    const nextKeys = new Set(targetSprites.map((s) => s.char));
     for (const [charKey, imgEl] of this.spriteNodes.entries()) {
       if (!nextKeys.has(charKey)) {
         this.spriteNodes.delete(charKey);
         imgEl.classList.add('leaving');
         setTimeout(() => {
           if (imgEl.parentNode === container) container.removeChild(imgEl);
-        }, 380);
+        }, 360);
       }
     }
 
-    // 新增或更新在場角色
     for (const sp of targetSprites) {
       const url = CHAR_ASSETS[sp.char]?.[sp.expr];
       if (!url) continue;
       const posClass = `sprite-pos-${sp.pos || 'center'}`;
+      const extraClass = getSpriteExtraClass(sp);
       let imgEl = this.spriteNodes.get(sp.char);
 
       if (!imgEl) {
         imgEl = document.createElement('img');
-        imgEl.className = `sprite-item ${posClass} entering`;
+        imgEl.className = `sprite-item ${posClass} ${extraClass} entering`.trim();
         imgEl.alt = sp.char;
         imgEl.src = url;
         container.appendChild(imgEl);
@@ -343,8 +449,7 @@ export class GameUI {
         if (!imgEl.src.endsWith(url)) {
           imgEl.src = url;
         }
-        imgEl.classList.remove('sprite-pos-left', 'sprite-pos-center', 'sprite-pos-right', 'leaving');
-        imgEl.classList.add(posClass);
+        imgEl.className = `sprite-item ${posClass} ${extraClass}`.trim();
       }
     }
   }
@@ -353,16 +458,16 @@ export class GameUI {
     if (needsNameInput) {
       return `
         <div class="overlay-choices">
-          <div class="choices-prompt">主管正在叫你的名字，請輸入姓名與暱稱（預設：${DEFAULT_PROTAGONIST.fullName}／${DEFAULT_PROTAGONIST.nickname}）</div>
+          <div class="choices-prompt">主管正在叫你的名字，請輸入主角姓名與暱稱（若留空將自動套用預設值）</div>
           <div class="input-group">
             <label>姓名</label>
-            <input id="input-fullname" type="text" maxlength="10" value="${escapeHtml(this.engine.state.protagonist.fullName)}" />
+            <input id="input-fullname" type="text" maxlength="10" value="" placeholder="留空將使用預設姓名" />
           </div>
           <div class="input-group">
             <label>暱稱</label>
-            <input id="input-nickname" type="text" maxlength="8" value="${escapeHtml(this.engine.state.protagonist.nickname)}" />
+            <input id="input-nickname" type="text" maxlength="8" value="" placeholder="留空將使用預設暱稱" />
           </div>
-          <button class="btn-primary" data-action="submit-name">確認名字並繼續</button>
+          <button class="btn-primary" data-action="submit-name">確認並繼續</button>
         </div>
       `;
     }
@@ -392,9 +497,10 @@ export class GameUI {
     }
 
     if (choices.length) {
+      const pt = this.engine.state.playthrough || 1;
       return `
         <div class="overlay-choices">
-          <div class="choices-prompt">請選擇（${this.engine.getDialogBarStatus().playthrough >= 2 ? '第二輪起：已顯示數值影響預覽' : '第一輪：選後顯示數值變化'}）</div>
+          <div class="choices-prompt">請選擇（${pt >= 2 ? '第 2 輪起：已顯示數值影響預覽' : '第 1 輪：選後顯示數值變化'}）</div>
           ${choices
             .map(
               (ch) => `
@@ -416,17 +522,27 @@ export class GameUI {
     }
 
     if (node?.chapterEnd) {
+      const unlockedCount = (this.engine.meta.unlockedEndings || []).length;
+      const endingTitle = this.engine.state.completedEnding || node.chapterEnd.title;
       return `
         <div class="overlay-choices">
           <div class="choices-prompt">${escapeHtml(node.chapterEnd.title)}</div>
-          <p style="font-size:14px; line-height:1.6;">${escapeHtml(node.chapterEnd.summary)}</p>
+          <p style="font-size:14px; line-height:1.6;">
+            ${escapeHtml(node.chapterEnd.summary)}<br/>
+            ${
+              node.chapterEnd.chapter === 'chapter1'
+                ? `<strong>本次達成：${escapeHtml(endingTitle)}（已收集 ${unlockedCount}/5 社團結尾）</strong>`
+                : ''
+            }
+          </p>
           <div class="slot-actions">
             ${
               node.chapterEnd.nextChapterStart
                 ? `<button class="btn-primary" data-action="next-chapter">進入第一章</button>`
-                : `<button class="btn-primary" data-action="new-playthrough">開啟第二輪（全選項數值預覽）</button>`
+                : `<button class="btn-primary" data-action="new-playthrough">開啟第 ${(this.engine.state.playthrough || 1) + 1} 輪（全選項數值預覽）</button>`
             }
             <button class="btn-secondary" data-action="modal-status">查看狀態頁</button>
+            <button class="btn-secondary" data-action="modal-gallery">結尾與 CG 鑑賞</button>
             <button class="btn-secondary" data-action="modal-save">匯出進度編碼</button>
           </div>
         </div>
@@ -450,6 +566,7 @@ export class GameUI {
     if (this.activeModal === 'status') {
       title = '角色狀態與現實改寫紀錄（7 位主要角色）';
       const st = this.engine.state;
+      const bar = this.engine.getDialogBarStatus();
       const visitText = st.visitOrder.length
         ? st.visitOrder.map((k) => CLUB_NAME_MAP[k] || k).join(' → ')
         : '尚未參觀';
@@ -461,12 +578,28 @@ export class GameUI {
         <div class="stat-pill">
           主角：${escapeHtml(st.protagonist.fullName)}（暱稱：${escapeHtml(st.protagonist.nickname)}）｜
           勇氣：<strong>${st.courage}/20</strong>｜
-          第 ${Math.max(st.playthrough, this.engine.meta.maxPlaythrough || 1)} 輪｜
+          第 ${st.playthrough} 輪｜
+          ${bar.dayLabel ? `進度：<strong>${escapeHtml(bar.dayLabel)}</strong>｜` : ''}
           選社：<strong>${escapeHtml(st.selectedClub || '尚未決定')}</strong>｜
           週六優先解釋：<strong>${escapeHtml(st.saturdayExplainedTo || '尚未發生')}</strong>
         </div>
         <div class="char-grid">
           ${CHARACTERS.map((c) => {
+            const isMet = st.metCharacters.includes(c.id);
+            if (!isMet) {
+              return `
+                <div class="char-card">
+                  <div class="char-portrait" style="display:flex;align-items:center;justify-content:center;color:#9a928a;font-weight:700;">？</div>
+                  <div class="char-card-body">
+                    <div class="char-card-head">
+                      <strong>？？？</strong>
+                      <span class="addr-badge addr-senior">尚未登場</span>
+                    </div>
+                    <div class="char-meta">推進劇情遇見此角色後將解鎖資料。</div>
+                  </div>
+                </div>
+              `;
+            }
             const cs = st.characters[c.id];
             const addr = ADDRESS_STAGES[cs.address];
             const portrait = CHAR_ASSETS[c.id]?.normal || '';
@@ -514,10 +647,22 @@ export class GameUI {
     } else if (this.activeModal === 'save') {
       title = '存檔、讀檔與進度編碼';
       const slots = this.engine.saveManager.listSlots();
-      const exported = this.engine.exportCode();
+      const isPlaying = this.screen === 'game';
+      const exported = isPlaying ? this.engine.exportCode() : '';
       body = `
-        <div class="char-meta">提醒：存檔保存在瀏覽器本機，清除瀏覽器資料可能遺失；建議複製下方單行進度編碼備份（含姓名與暱稱，請勿公開分享）。</div>
+        <div class="char-meta">提醒：存檔保存在瀏覽器本機，清除瀏覽器資料可能遺失；建議複製單行進度編碼備份（含姓名與暱稱，請勿公開分享）。</div>
         ${this.saveMessage ? `<div class="${this.saveMessage.ok ? 'ok-msg' : 'error-msg'}">${escapeHtml(this.saveMessage.text)}</div>` : ''}
+        ${
+          this.pendingOverwriteSlot
+            ? `<div class="log-item log-choice" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span>確定要覆寫「${escapeHtml(this.pendingOverwriteSlot.label)}」的現有存檔嗎？</span>
+                <div class="slot-actions">
+                  <button class="btn-primary" data-action="confirm-overwrite">確定覆寫</button>
+                  <button class="btn-secondary" data-action="cancel-overwrite">取消</button>
+                </div>
+              </div>`
+            : ''
+        }
         <div class="slot-list">
           ${slots
             .map((sl) => {
@@ -534,8 +679,8 @@ export class GameUI {
                   </div>
                   <div class="slot-actions">
                     ${
-                      sl.slotId !== 'auto' && this.screen === 'game'
-                        ? `<button class="btn-primary" data-save-slot="${sl.slotId}">存入</button>`
+                      sl.slotId !== 'auto' && isPlaying
+                        ? `<button class="btn-primary" data-save-slot="${sl.slotId}" data-has-data="${s ? '1' : '0'}">存入</button>`
                         : ''
                     }
                     <button class="btn-secondary" data-load-slot="${sl.slotId}" ${!s ? 'disabled' : ''}>讀取</button>
@@ -545,13 +690,17 @@ export class GameUI {
             })
             .join('')}
         </div>
-        <div class="input-group">
-          <strong>匯出目前進度編碼（單行精簡版，${exported.length} 字元）</strong>
-          <input type="text" class="code-singleline" id="export-code-box" readonly value="${escapeHtml(exported)}" />
-          <div class="slot-actions">
-            <button class="btn-primary" data-action="copy-code">複製進度編碼</button>
-          </div>
-        </div>
+        ${
+          isPlaying
+            ? `<div class="input-group">
+                <strong>匯出目前進度編碼（單行精簡版，${exported.length} 字元）</strong>
+                <input type="text" class="code-singleline" id="export-code-box" readonly value="${escapeHtml(exported)}" />
+                <div class="slot-actions">
+                  <button class="btn-primary" data-action="copy-code">複製進度編碼</button>
+                </div>
+              </div>`
+            : `<div class="char-meta">（進入遊戲開始遊玩後，可於此匯出目前進度編碼。）</div>`
+        }
         <div class="input-group">
           <strong>輸入進度編碼讀取（檢查碼錯誤時不覆蓋現有存檔）</strong>
           <input type="text" class="code-singleline" id="import-code-box" placeholder="請貼上 AGN41... 進度編碼" />
@@ -562,26 +711,60 @@ export class GameUI {
       `;
     } else if (this.activeModal === 'log') {
       title = '對話與選擇回顧（唯讀）';
-      const logs = [...this.engine.state.logs].reverse();
-      body = logs.length
-        ? logs
-            .map((item) => {
-              if (item.type === 'choice') {
-                return `<div class="log-item log-choice"><strong>【選擇】</strong>${escapeHtml(item.text)} ${item.changes?.length ? `（${escapeHtml(item.changes.join('、'))}）` : ''}</div>`;
-              }
-              if (item.type === 'address') {
-                return `<div class="log-item log-address"><strong>【稱呼${escapeHtml(item.directionLabel)}】</strong>${escapeHtml(item.message)}</div>`;
-              }
-              if (item.type === 'rewrite') {
-                return `<div class="log-item log-rewrite"><strong>【${escapeHtml(item.title)}】</strong>${escapeHtml(item.detail)}</div>`;
-              }
-              if (item.type === 'system') {
-                return `<div class="log-item"><strong>【系統】</strong>${escapeHtml(item.text)}</div>`;
-              }
-              return `<div class="log-item"><strong>${escapeHtml(item.speaker)}：</strong>${escapeHtml(item.text)}</div>`;
-            })
-            .join('')
-        : '<div class="char-meta">尚無對話紀錄。</div>';
+      const logs =
+        this.logOrder === 'asc' ? [...this.engine.state.logs] : [...this.engine.state.logs].reverse();
+      const orderBtn = `<div class="slot-actions"><button class="btn-secondary" data-action="toggle-log-order">目前：${this.logOrder === 'asc' ? '時間正序（點此切換倒序）' : '最新在前（點此切換正序）'}</button></div>`;
+      body =
+        orderBtn +
+        (logs.length
+          ? logs
+              .map((item) => {
+                if (item.type === 'choice') {
+                  return `<div class="log-item log-choice"><strong>【選擇】</strong>${escapeHtml(item.text)} ${item.changes?.length ? `（${escapeHtml(item.changes.join('、'))}）` : ''}</div>`;
+                }
+                if (item.type === 'address') {
+                  return `<div class="log-item log-address"><strong>【稱呼${escapeHtml(item.directionLabel)}】</strong>${escapeHtml(item.message)}</div>`;
+                }
+                if (item.type === 'rewrite') {
+                  return `<div class="log-item log-rewrite"><strong>【${escapeHtml(item.title)}】</strong>${escapeHtml(item.detail)}</div>`;
+                }
+                if (item.type === 'system') {
+                  return `<div class="log-item"><strong>【系統】</strong>${escapeHtml(item.text)}</div>`;
+                }
+                return `<div class="log-item"><strong>${escapeHtml(item.speaker)}：</strong>${this.formatRichAddressHtml(item.text)}</div>`;
+              })
+              .join('')
+          : '<div class="char-meta">尚無對話紀錄。</div>');
+    } else if (this.activeModal === 'gallery') {
+      const unlockedEndings = this.engine.meta.unlockedEndings || [];
+      const unlockedCgs = this.engine.meta.unlockedCgs || [];
+      title = `結尾收集（${unlockedEndings.length}/5）與 CG 鑑賞（${unlockedCgs.length}/8）`;
+      body = `
+        <div>
+          <strong>第一章五社團結尾收集進度</strong>
+          <div class="slot-actions" style="margin-top:6px;">
+            ${CLUB_LIST.map((cl) => {
+              const got = unlockedEndings.includes(cl.name);
+              return `<span class="stat-pill" style="${got ? 'background:#fef3c7;border-color:#d97706;' : 'opacity:0.6;'}">${got ? '★ ' : '☆ '}${escapeHtml(cl.name)}</span>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="gallery-grid">
+          ${CG_GALLERY_LIST.map((cg) => {
+            const got = unlockedCgs.includes(cg.key);
+            return `
+              <div class="gallery-card">
+                ${
+                  got
+                    ? `<img class="gallery-thumb" src="${CG_ASSETS[cg.key]}" alt="${escapeHtml(cg.title)}" />`
+                    : `<div class="gallery-locked">尚未解鎖</div>`
+                }
+                <div class="gallery-caption">${escapeHtml(cg.title)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
     } else if (this.activeModal === 'settings') {
       title = '遊戲設定與周目控制';
       const set = this.engine.state.settings;
@@ -595,8 +778,16 @@ export class GameUI {
           <input type="range" min="0" max="1" step="0.05" value="${set.sfxVolume}" data-setting="sfxVolume" />
         </div>
         <div class="input-group">
-          <label>自動播放速度（${set.autoSpeed} ms）</label>
-          <input type="range" min="800" max="4000" step="200" value="${set.autoSpeed}" data-setting="autoSpeed" />
+          <label>環境聲音量（${Math.round(set.ambientVolume * 100)}%）</label>
+          <input type="range" min="0" max="1" step="0.05" value="${set.ambientVolume}" data-setting="ambientVolume" />
+        </div>
+        <div class="input-group">
+          <label>自動播放速度</label>
+          <div class="slot-actions">
+            <button class="${set.autoSpeed === AUTO_SPEED_PRESETS.slow ? 'btn-primary' : 'btn-secondary'}" data-auto-speed="slow">慢</button>
+            <button class="${set.autoSpeed === AUTO_SPEED_PRESETS.medium ? 'btn-primary' : 'btn-secondary'}" data-auto-speed="medium">中</button>
+            <button class="${set.autoSpeed === AUTO_SPEED_PRESETS.fast ? 'btn-primary' : 'btn-secondary'}" data-auto-speed="fast">快</button>
+          </div>
         </div>
         <div class="slot-actions">
           <button class="btn-secondary" data-action="toggle-mute">${set.muted ? '取消靜音' : '全部靜音'}</button>
@@ -604,7 +795,7 @@ export class GameUI {
         </div>
         <hr style="border:none; border-top:1px dashed rgba(140,118,96,0.3)" />
         <div class="slot-actions">
-          <button class="btn-primary" data-action="new-playthrough">開啟第二輪體驗（測試全選項預覽）</button>
+          <button class="btn-primary" data-action="new-playthrough">開啟第 2 輪體驗（測試全選項預覽）</button>
         </div>
         <div class="char-meta">版本編號：${escapeHtml(GAME_VERSION)}</div>
       `;
@@ -634,6 +825,11 @@ export class GameUI {
 
         if (action === 'close-modal' || action === 'close-modal-backdrop') {
           this.activeModal = null;
+          this.pendingOverwriteSlot = null;
+          this.renderModalOnly();
+        }
+        if (action === 'toggle-log-order') {
+          this.logOrder = this.logOrder === 'asc' ? 'desc' : 'asc';
           this.renderModalOnly();
         }
         if (action === 'copy-code') {
@@ -655,6 +851,17 @@ export class GameUI {
             this.renderModalOnly();
           }
         }
+        if (action === 'confirm-overwrite' && this.pendingOverwriteSlot) {
+          const sid = this.pendingOverwriteSlot.slotId;
+          this.engine.saveManual(sid);
+          this.pendingOverwriteSlot = null;
+          this.saveMessage = { ok: true, text: `已覆寫並儲存至 ${sid}！` };
+          this.renderModalOnly();
+        }
+        if (action === 'cancel-overwrite') {
+          this.pendingOverwriteSlot = null;
+          this.renderModalOnly();
+        }
         if (action === 'toggle-mute') {
           this.engine.updateSettings({ muted: !this.engine.state.settings.muted });
         }
@@ -669,9 +876,25 @@ export class GameUI {
       });
     });
 
+    slot.querySelectorAll('[data-auto-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = btn.getAttribute('data-auto-speed');
+        this.engine.updateSettings({ autoSpeed: AUTO_SPEED_PRESETS[preset] });
+      });
+    });
+
     slot.querySelectorAll('[data-save-slot]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const slotId = btn.getAttribute('data-save-slot');
+        const hasData = btn.getAttribute('data-has-data') === '1';
+        if (hasData) {
+          this.pendingOverwriteSlot = {
+            slotId,
+            label: `手動存檔 ${slotId.replace('slot', '')}`,
+          };
+          this.renderModalOnly();
+          return;
+        }
         this.engine.saveManual(slotId);
         this.saveMessage = { ok: true, text: `已儲存至 ${slotId}！` };
         this.renderModalOnly();
@@ -701,45 +924,60 @@ export class GameUI {
   }
 
   bindStageEvents() {
-    this.root.querySelectorAll('#top-toolbar [data-action], #overlay-slot [data-action], #dialog-wrapper [data-action]').forEach((el) => {
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const action = el.getAttribute('data-action');
-        if (action === 'advance') this.handleAdvance();
-        if (action === 'toggle-auto') this.toggleAutoPlay();
-        if (action === 'skip') this.handleSkip();
-        if (action === 'go-title') this.returnToTitle();
-        if (action === 'modal-status') {
-          this.activeModal = 'status';
-          this.renderModalOnly();
-        }
-        if (action === 'modal-save') {
-          this.saveMessage = null;
-          this.activeModal = 'save';
-          this.renderModalOnly();
-        }
-        if (action === 'modal-log') {
-          this.activeModal = 'log';
-          this.renderModalOnly();
-        }
-        if (action === 'modal-settings') {
-          this.activeModal = 'settings';
-          this.renderModalOnly();
-        }
-        if (action === 'submit-name') {
-          const full = this.root.querySelector('#input-fullname')?.value;
-          const nick = this.root.querySelector('#input-nickname')?.value;
-          this.engine.submitProtagonistName(full, nick);
-        }
-        if (action === 'next-chapter') {
-          this.engine.enterNextChapter();
-        }
-        if (action === 'new-playthrough') {
-          this.activeModal = null;
-          this.engine.startNewPlaythrough({ playthrough: 2 });
-        }
+    this.root
+      .querySelectorAll('#top-toolbar [data-action], #overlay-slot [data-action], #dialog-wrapper [data-action], #restore-ui-slot [data-action]')
+      .forEach((el) => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const action = el.getAttribute('data-action');
+          if (action === 'advance') this.handleAdvance();
+          if (action === 'toggle-auto') this.toggleAutoPlay();
+          if (action === 'skip') this.handleSkip();
+          if (action === 'go-title') this.returnToTitle();
+          if (action === 'hide-dialog') {
+            this.dialogHidden = true;
+            this.render();
+          }
+          if (action === 'show-dialog') {
+            this.dialogHidden = false;
+            this.render();
+          }
+          if (action === 'modal-status') {
+            this.activeModal = 'status';
+            this.renderModalOnly();
+          }
+          if (action === 'modal-save') {
+            this.saveMessage = null;
+            this.pendingOverwriteSlot = null;
+            this.activeModal = 'save';
+            this.renderModalOnly();
+          }
+          if (action === 'modal-log') {
+            this.activeModal = 'log';
+            this.renderModalOnly();
+          }
+          if (action === 'modal-gallery') {
+            this.activeModal = 'gallery';
+            this.renderModalOnly();
+          }
+          if (action === 'modal-settings') {
+            this.activeModal = 'settings';
+            this.renderModalOnly();
+          }
+          if (action === 'submit-name') {
+            const full = this.root.querySelector('#input-fullname')?.value;
+            const nick = this.root.querySelector('#input-nickname')?.value;
+            this.engine.submitProtagonistName(full, nick);
+          }
+          if (action === 'next-chapter') {
+            this.engine.enterNextChapter();
+          }
+          if (action === 'new-playthrough') {
+            this.activeModal = null;
+            this.engine.startNewPlaythrough({ playthrough: (this.engine.state.playthrough || 1) + 1 });
+          }
+        });
       });
-    });
 
     this.root.querySelectorAll('[data-choice-id]').forEach((btn) => {
       btn.addEventListener('click', (e) => {

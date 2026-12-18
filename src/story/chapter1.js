@@ -133,11 +133,11 @@ export const CHAPTER1_NODES = [
       recordKey: 'experienceOrder',
       prompt: '自由安排五天社團體驗順序（全部完成後進入週六）',
       options: [
-        { key: 'sign', label: '體驗模組 A：手語社（劉以安）', next: 'c1_a_01' },
-        { key: 'literature', label: '體驗模組 B：文藝社（李可芯）', next: 'c1_b_01' },
-        { key: 'light_music', label: '體驗模組 C：輕音社（顧清漪）', next: 'c1_c_01' },
-        { key: 'dance', label: '體驗模組 D：熱舞社（韓子曜）', next: 'c1_d_01' },
-        { key: 'kangfu', label: '體驗模組 E：康輔社（郭若晴／沈宸夏）', next: 'c1_e_01' },
+        { key: 'sign', label: '手語社體驗（劉以安）', next: 'c1_a_01' },
+        { key: 'literature', label: '文藝社體驗（李可芯）', next: 'c1_b_01' },
+        { key: 'light_music', label: '輕音社體驗（顧清漪）', next: 'c1_c_01' },
+        { key: 'dance', label: '熱舞社體驗（韓子曜）', next: 'c1_d_01' },
+        { key: 'kangfu', label: '康輔社體驗（郭若晴／沈宸夏）', next: 'c1_e_01' },
       ],
       doneNext: 'c1_daily_check',
     },
@@ -231,7 +231,6 @@ export const CHAPTER1_NODES = [
     scene: '日常插曲 地理課不下課',
     timeline: 'youth',
     bg: 'classroom_geography',
-    focusChar: 'zhuang_yongzhe',
     sprites: [{ char: 'geography_teacher', expr: 'laugh', pos: 'center' }],
     speaker: '{姓名}',
     text: '老師的氣勢，根本不像地理課。\n比較像要帶我們去打世界大賽。',
@@ -277,18 +276,17 @@ export const CHAPTER1_NODES = [
     scene: '日常插曲 麵食部與地理課',
     timeline: 'youth',
     bg: 'cafeteria_noodle',
-    focusChar: 'zhuang_yongzhe',
     sprites: [{ char: 'protagonist', expr: 'young_back', pos: 'left' }],
     speaker: '旁白（41歲）',
     text: '那時候我以為打工只是缺錢。\n後來才知道，能準時出現、把事情做完，也是一種被信任。',
     next: 'c1_2_01',
   },
 
-  // === 體驗模組 A 手語社／劉以安 ===
+  // === 手語社／劉以安 ===
   {
     id: 'c1_a_01',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     bgm: 'theme_liu_yian',
@@ -302,7 +300,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_01b',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -314,7 +312,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_01c',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -326,7 +324,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_02',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -338,7 +336,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_02b',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -350,7 +348,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_02c',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -362,7 +360,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_03',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -374,7 +372,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_04',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -411,7 +409,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_05',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -423,7 +421,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_05b',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -435,7 +433,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_05c',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -447,7 +445,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_05d',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -459,7 +457,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_a_06',
     chapter: 'chapter1',
-    scene: '體驗模組 A 手語社／劉以安',
+    scene: '手語社／劉以安',
     timeline: 'youth',
     bg: 'sign_language_room',
     focusChar: 'liu_yian',
@@ -469,11 +467,11 @@ export const CHAPTER1_NODES = [
     next: 'c1_1_hub',
   },
 
-  // === 體驗模組 B 文藝社／李可芯 ===
+  // === 文藝社／李可芯 ===
   {
     id: 'c1_b_01',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     bgm: 'theme_li_kexin',
@@ -487,7 +485,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_01b',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -499,7 +497,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_01c',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -511,7 +509,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_01d',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -523,7 +521,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_01e',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -535,7 +533,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_01f',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -547,7 +545,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_02',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -584,7 +582,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_03',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -596,7 +594,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_03b',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -608,7 +606,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_03c',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -620,7 +618,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_03d',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -632,7 +630,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_03e',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -644,7 +642,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_b_04',
     chapter: 'chapter1',
-    scene: '體驗模組 B 文藝社／李可芯',
+    scene: '文藝社／李可芯',
     timeline: 'youth',
     bg: 'literature_room',
     focusChar: 'li_kexin',
@@ -654,11 +652,11 @@ export const CHAPTER1_NODES = [
     next: 'c1_1_hub',
   },
 
-  // === 體驗模組 C 輕音社／顧清漪 ===
+  // === 輕音社／顧清漪 ===
   {
     id: 'c1_c_01',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     bgm: 'theme_gu_qingyi',
@@ -672,7 +670,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_c_01b',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     focusChar: 'gu_qingyi',
@@ -684,7 +682,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_c_01c',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     focusChar: 'gu_qingyi',
@@ -696,7 +694,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_c_01d',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     focusChar: 'gu_qingyi',
@@ -708,7 +706,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_c_01e',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     focusChar: 'gu_qingyi',
@@ -720,7 +718,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_c_02',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     focusChar: 'gu_qingyi',
@@ -759,7 +757,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_c_03',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     focusChar: 'gu_qingyi',
@@ -771,7 +769,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_c_03b',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     focusChar: 'gu_qingyi',
@@ -783,7 +781,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_c_03c',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     focusChar: 'gu_qingyi',
@@ -795,7 +793,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_c_04',
     chapter: 'chapter1',
-    scene: '體驗模組 C 輕音社／顧清漪',
+    scene: '輕音社／顧清漪',
     timeline: 'youth',
     bg: 'light_music_room',
     focusChar: 'gu_qingyi',
@@ -805,11 +803,11 @@ export const CHAPTER1_NODES = [
     next: 'c1_1_hub',
   },
 
-  // === 體驗模組 D 熱舞社／韓子曜 ===
+  // === 熱舞社／韓子曜 ===
   {
     id: 'c1_d_01',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     bgm: 'club_fair',
@@ -823,7 +821,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_01b',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -835,7 +833,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_01c',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -847,7 +845,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_01d',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -859,7 +857,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_01e',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -871,7 +869,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_02',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -883,7 +881,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_02b',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -895,7 +893,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_02c',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -936,7 +934,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_03',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -948,7 +946,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_03b',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -960,7 +958,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_03c',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -972,7 +970,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_d_04',
     chapter: 'chapter1',
-    scene: '體驗模組 D 熱舞社／韓子曜',
+    scene: '熱舞社／韓子曜',
     timeline: 'youth',
     bg: 'dance_room',
     focusChar: 'han_ziyao',
@@ -982,11 +980,11 @@ export const CHAPTER1_NODES = [
     next: 'c1_1_hub',
   },
 
-  // === 體驗模組 E 康輔社／郭若晴 ＋ 沈宸夏 ===
+  // === 康輔社／郭若晴 ＋ 沈宸夏 ===
   {
     id: 'c1_e_01',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／沈宸夏與郭若晴',
+    scene: '康輔社／沈宸夏與郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     bgm: 'theme_guo_ruoqing',
@@ -999,7 +997,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_01b',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／沈宸夏與郭若晴',
+    scene: '康輔社／沈宸夏與郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     focusChar: 'shen_chenxia',
@@ -1014,7 +1012,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_01c',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／沈宸夏與郭若晴',
+    scene: '康輔社／沈宸夏與郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     focusChar: 'shen_chenxia',
@@ -1041,7 +1039,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_02',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／郭若晴',
+    scene: '康輔社／郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     focusChar: 'guo_ruoqing',
@@ -1053,7 +1051,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_02b',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／郭若晴',
+    scene: '康輔社／郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     focusChar: 'guo_ruoqing',
@@ -1065,7 +1063,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_02c',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／郭若晴',
+    scene: '康輔社／郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     focusChar: 'guo_ruoqing',
@@ -1077,7 +1075,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_02d',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／郭若晴',
+    scene: '康輔社／郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     focusChar: 'guo_ruoqing',
@@ -1089,7 +1087,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_02e',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／郭若晴',
+    scene: '康輔社／郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     focusChar: 'guo_ruoqing',
@@ -1101,7 +1099,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_02f',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／郭若晴',
+    scene: '康輔社／郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     focusChar: 'guo_ruoqing',
@@ -1113,7 +1111,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_02g',
     chapter: 'chapter1',
-    scene: '體驗模組 E 康輔社／郭若晴',
+    scene: '康輔社／郭若晴',
     timeline: 'youth',
     bg: 'girls_school_activity',
     focusChar: 'guo_ruoqing',
@@ -1125,7 +1123,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_03',
     chapter: 'chapter1',
-    scene: '體驗模組 E 雨中共傘',
+    scene: '雨中共傘',
     timeline: 'youth',
     bg: 'rain_campus',
     bgm: 'heart_flutter',
@@ -1139,7 +1137,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_03b',
     chapter: 'chapter1',
-    scene: '體驗模組 E 雨中共傘',
+    scene: '雨中共傘',
     timeline: 'youth',
     bg: 'rain_campus',
     focusChar: 'guo_ruoqing',
@@ -1151,7 +1149,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_03c',
     chapter: 'chapter1',
-    scene: '體驗模組 E 雨中共傘',
+    scene: '雨中共傘',
     timeline: 'youth',
     bg: 'rain_campus',
     focusChar: 'guo_ruoqing',
@@ -1190,7 +1188,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_04',
     chapter: 'chapter1',
-    scene: '體驗模組 E 雨中共傘',
+    scene: '雨中共傘',
     timeline: 'youth',
     bg: 'rain_campus',
     focusChar: 'guo_ruoqing',
@@ -1202,7 +1200,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_04b',
     chapter: 'chapter1',
-    scene: '體驗模組 E 雨中共傘',
+    scene: '雨中共傘',
     timeline: 'youth',
     bg: 'rain_campus',
     focusChar: 'guo_ruoqing',
@@ -1214,7 +1212,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_04c',
     chapter: 'chapter1',
-    scene: '體驗模組 E 雨中共傘',
+    scene: '雨中共傘',
     timeline: 'youth',
     bg: 'rain_campus',
     focusChar: 'guo_ruoqing',
@@ -1226,7 +1224,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_04d',
     chapter: 'chapter1',
-    scene: '體驗模組 E 雨中共傘',
+    scene: '雨中共傘',
     timeline: 'youth',
     bg: 'rain_campus',
     focusChar: 'guo_ruoqing',
@@ -1238,7 +1236,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_04e',
     chapter: 'chapter1',
-    scene: '體驗模組 E 雨中共傘',
+    scene: '雨中共傘',
     timeline: 'youth',
     bg: 'rain_campus',
     focusChar: 'guo_ruoqing',
@@ -1250,7 +1248,7 @@ export const CHAPTER1_NODES = [
   {
     id: 'c1_e_05',
     chapter: 'chapter1',
-    scene: '體驗模組 E 雨中共傘',
+    scene: '雨中共傘',
     timeline: 'youth',
     bg: 'rain_campus',
     focusChar: 'guo_ruoqing',
@@ -1625,7 +1623,6 @@ export const CHAPTER1_NODES = [
     cg: 'ending_guo_ruoqing',
     sfx: 'blush_sparkle',
     focusChar: 'guo_ruoqing',
-    sprites: [{ char: 'guo_ruoqing', expr: 'heart', pos: 'center' }],
     speaker: '郭若晴',
     text: '{暱稱}，明天活動別遲到。\n道具還是你搬。',
     next: 'c1_3_02',
@@ -1639,7 +1636,6 @@ export const CHAPTER1_NODES = [
     cg: 'ending_liu_yian',
     sfx: 'blush_sparkle',
     focusChar: 'liu_yian',
-    sprites: [{ char: 'liu_yian', expr: 'heart', pos: 'center' }],
     speaker: '劉以安',
     text: '{暱稱}，慢慢來。\n我們一起學。',
     next: 'c1_3_02',
@@ -1653,7 +1649,6 @@ export const CHAPTER1_NODES = [
     cg: 'ending_li_kexin',
     sfx: 'blush_sparkle',
     focusChar: 'li_kexin',
-    sprites: [{ char: 'li_kexin', expr: 'heart', pos: 'center' }],
     speaker: '李可芯',
     text: '{暱稱}學長，結局還沒寫完。\n你要回來改喔。',
     next: 'c1_3_02',
@@ -1667,7 +1662,6 @@ export const CHAPTER1_NODES = [
     cg: 'ending_gu_qingyi',
     sfx: 'blush_sparkle',
     focusChar: 'gu_qingyi',
-    sprites: [{ char: 'gu_qingyi', expr: 'heart', pos: 'center' }],
     speaker: '顧清漪',
     text: '{暱稱}，下次也幫我翻譜，好嗎？',
     next: 'c1_3_02',
@@ -1681,7 +1675,6 @@ export const CHAPTER1_NODES = [
     cg: 'ending_han_ziyao',
     sfx: 'blush_sparkle',
     focusChar: 'han_ziyao',
-    sprites: [{ char: 'han_ziyao', expr: 'heart', pos: 'center' }],
     speaker: '韓子曜',
     text: '{暱稱}，站上來。\n跌倒也沒關係，我陪你練。',
     next: 'c1_3_02',

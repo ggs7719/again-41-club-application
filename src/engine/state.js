@@ -1,6 +1,12 @@
 import { CHARACTERS, CHARACTER_MAP, ADDRESS_STAGES, STAT_LIMITS } from '../story/characters.js';
 import { DEFAULT_PROTAGONIST } from '../config.js';
 
+export const AUTO_SPEED_PRESETS = {
+  slow: 3200,
+  medium: 2200,
+  fast: 1200,
+};
+
 export function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
@@ -19,8 +25,8 @@ export function createInitialCharactersState() {
 
 export function createDefaultSettings() {
   return {
-    textSpeed: 28, // ms per char, 0 = instant
-    autoSpeed: 2200, // ms wait after line
+    textSpeed: 28,
+    autoSpeed: AUTO_SPEED_PRESETS.medium,
     bgmVolume: 0.65,
     sfxVolume: 0.8,
     ambientVolume: 0.6,
@@ -40,8 +46,10 @@ export function createInitialState(options = {}) {
     courage: 0,
     selectedClub: null,
     saturdayExplainedTo: null,
+    completedEnding: null,
     visitOrder: [],
     experienceOrder: [],
+    metCharacters: [],
     flags: {},
     characters: createInitialCharactersState(),
     realitySeeds: [],

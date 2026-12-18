@@ -1,5 +1,7 @@
 import { BGM_ASSETS, SFX_ASSETS } from '../story/assets.js';
 
+const AMBIENT_SFX_KEYS = new Set(['rain_loop', 'cafeteria_ambience', 'school_bell', 'corridor_steps']);
+
 export class AudioController {
   constructor() {
     this.bgmAudio = null;
@@ -11,6 +13,7 @@ export class AudioController {
       muted: false,
     };
     this.unlocked = false;
+    this.lastPlayedSfx = null;
   }
 
   unlock() {
@@ -27,12 +30,17 @@ export class AudioController {
     }
   }
 
+  getChannelVolume(key) {
+    if (this.settings.muted) return 0;
+    return AMBIENT_SFX_KEYS.has(key) ? this.settings.ambientVolume : this.settings.sfxVolume;
+  }
+
   playBgm(key) {
-    if (typeof Audio === 'undefined') return;
     const url = BGM_ASSETS[key];
     if (!url || this.currentBgmKey === key) return;
 
     this.currentBgmKey = key;
+    if (typeof Audio === 'undefined') return;
     if (this.bgmAudio) {
       this.bgmAudio.pause();
       this.bgmAudio = null;
@@ -47,11 +55,13 @@ export class AudioController {
   }
 
   playSfx(key) {
-    if (typeof Audio === 'undefined' || this.settings.muted) return;
     const url = SFX_ASSETS[key];
     if (!url) return;
+    const volume = this.getChannelVolume(key);
+    this.lastPlayedSfx = { key, volume, unlocked: this.unlocked };
+    if (typeof Audio === 'undefined' || !this.unlocked || volume <= 0) return;
     const sfx = new Audio(url);
-    sfx.volume = this.settings.sfxVolume;
+    sfx.volume = volume;
     sfx.play().catch(() => {});
   }
 }

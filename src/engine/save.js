@@ -9,6 +9,7 @@ const META_KEY = 'again41_meta_v1';
 export const SAVE_SLOTS = ['auto', 'slot1', 'slot2', 'slot3'];
 
 const CLUB_IDS = CLUB_LIST.map((c) => c.id);
+const CHAR_IDS = CHARACTERS.map((c) => c.id);
 
 const SEED_LOOKUP = {};
 const REWRITE_LOOKUP = {};
@@ -47,9 +48,6 @@ export function getDefaultStorage() {
   return createMemoryStorage();
 }
 
-/**
- * FNV-1a 32-bit checksum，用於進度編碼完整性驗證
- */
 function fnv1a32(str) {
   let hash = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) {
@@ -100,6 +98,8 @@ export function encodeProgressCode(state) {
     Object.keys(state.flags || {}).filter((k) => state.flags[k]),
     (state.realitySeeds || []).map((s) => s.id),
     (state.rewrites || []).map((r) => r.level),
+    (state.metCharacters || []).map((id) => CHAR_IDS.indexOf(id)).filter((i) => i >= 0),
+    state.completedEnding || '',
   ];
   const json = JSON.stringify(compact);
   const payload = utf8ToBase64Url(json);
@@ -134,7 +134,6 @@ export function decodeProgressCode(code) {
     const json = base64UrlToUtf8(payload);
     const data = JSON.parse(json);
 
-    // 支援 v2 精簡陣列格式
     if (version === 2 && Array.isArray(data) && data.length >= 13) {
       const [
         fullName,
@@ -150,6 +149,8 @@ export function decodeProgressCode(code) {
         flArr,
         rsIds,
         rwLevels,
+        metIdx,
+        compEnding,
       ] = data;
       if (typeof nid !== 'string' || !NODE_MAP[nid]) {
         return { ok: false, error: '進度編碼內的場景節點不存在。' };
@@ -163,6 +164,7 @@ export function decodeProgressCode(code) {
       base.courage = Number(cg) || 0;
       base.selectedClub = sc || null;
       base.saturdayExplainedTo = sat || null;
+      base.completedEnding = compEnding || null;
       base.visitOrder = Array.isArray(voIdx) ? voIdx.map((i) => CLUB_IDS[i]).filter(Boolean) : [];
       base.experienceOrder = Array.isArray(eoIdx) ? eoIdx.map((i) => CLUB_IDS[i]).filter(Boolean) : [];
       if (Array.isArray(chArr)) {
@@ -188,10 +190,12 @@ export function decodeProgressCode(code) {
       base.rewrites = Array.isArray(rwLevels)
         ? rwLevels.map((lvl) => REWRITE_LOOKUP[lvl] || { level: lvl, title: `${lvl} 改寫`, detail: '' })
         : [];
+      base.metCharacters = Array.isArray(metIdx)
+        ? metIdx.map((i) => CHAR_IDS[i]).filter(Boolean)
+        : CHAR_IDS.slice();
       return { ok: true, state: base };
     }
 
-    // 向下相容 v1 物件格式
     if (!data || typeof data.nid !== 'string' || !NODE_MAP[data.nid]) {
       return { ok: false, error: '進度編碼內的場景節點不存在。' };
     }
@@ -221,6 +225,7 @@ export function decodeProgressCode(code) {
     base.realitySeeds = Array.isArray(data.rs) ? data.rs : [];
     base.rewrites = Array.isArray(data.rw) ? data.rw : [];
     base.choiceHistory = Array.isArray(data.hist) ? data.hist : [];
+    base.metCharacters = CHAR_IDS.slice();
     return { ok: true, state: base };
   } catch {
     return { ok: false, error: '進度編碼內容解析失敗，請確認編碼完整。' };
@@ -252,6 +257,8 @@ export class SaveManager {
         courage: state.courage,
         highestRewrite,
         protagonistName: state.protagonist.fullName,
+        isChapterEnd: Boolean(node?.chapterEnd),
+        completedEnding: state.completedEnding || null,
       },
       state: structuredClone(state),
     };
@@ -280,7 +287,15 @@ export class SaveManager {
   loadMeta() {
     const raw = this.storage.getItem(META_KEY);
     if (!raw) {
-      return { maxPlaythrough: 1, globalChoices: [], readNodes: [], completedChapters: [] };
+      return {
+        maxPlaythrough: 1,
+        globalChoices: [],
+        readNodes: [],
+        completedChapters: [],
+        unlockedEndings: [],
+        unlockedCgs: [],
+        lastProtagonist: null,
+      };
     }
     try {
       const parsed = JSON.parse(raw);
@@ -289,9 +304,20 @@ export class SaveManager {
         globalChoices: Array.isArray(parsed.globalChoices) ? parsed.globalChoices : [],
         readNodes: Array.isArray(parsed.readNodes) ? parsed.readNodes : [],
         completedChapters: Array.isArray(parsed.completedChapters) ? parsed.completedChapters : [],
+        unlockedEndings: Array.isArray(parsed.unlockedEndings) ? parsed.unlockedEndings : [],
+        unlockedCgs: Array.isArray(parsed.unlockedCgs) ? parsed.unlockedCgs : [],
+        lastProtagonist: parsed.lastProtagonist || null,
       };
     } catch {
-      return { maxPlaythrough: 1, globalChoices: [], readNodes: [], completedChapters: [] };
+      return {
+        maxPlaythrough: 1,
+        globalChoices: [],
+        readNodes: [],
+        completedChapters: [],
+        unlockedEndings: [],
+        unlockedCgs: [],
+        lastProtagonist: null,
+      };
     }
   }
 

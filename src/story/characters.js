@@ -88,7 +88,7 @@ export const CHARACTERS = [
     classNo: '1025 班',
     uniform: '本校女生白色制服',
     club: '文藝社',
-    trait: '愛寫故事、家境普通、想賺錢、帶有綠茶特質',
+    trait: '熱愛寫故事、家境普通、想靠寫作早點掌握自己的人生',
     initialAffection: 0,
     initialUnderstanding: 0,
     initialAddress: 'full',

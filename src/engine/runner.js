@@ -10,6 +10,7 @@ import {
 import { SaveManager, encodeProgressCode, decodeProgressCode } from './save.js';
 
 const EXPLAIN_CANDIDATES = ['guo_ruoqing', 'liu_yian', 'li_kexin', 'gu_qingyi', 'han_ziyao'];
+const WEEKDAYS = ['週一', '週二', '週三', '週四', '週五'];
 
 export class GameEngine {
   constructor({ storage, audio } = {}) {
@@ -17,7 +18,9 @@ export class GameEngine {
     this.audio = audio || null;
     this.meta = this.saveManager.loadMeta();
     this.state = createInitialState({
-      playthrough: this.meta.maxPlaythrough || 1,
+      fullName: this.meta.lastProtagonist?.fullName,
+      nickname: this.meta.lastProtagonist?.nickname,
+      playthrough: 1,
       readNodes: this.meta.readNodes,
     });
     this.lastFeedback = [];
@@ -43,21 +46,38 @@ export class GameEngine {
   }
 
   /**
-   * 取得當前節點可用選項（含第二輪起的預覽標籤）
+   * 取得第一章週一至週五／週六／週日進度指示
+   */
+  getChapterDayLabel() {
+    const node = this.getCurrentNode();
+    if (!node || node.chapter !== 'chapter1') return null;
+    if (node.timeline === 'adult') return '41 歲現實';
+    if (node.id.startsWith('c1_2_')) return '週六';
+    if (node.id.startsWith('c1_3_')) return '週日';
+    if (node.id === 'c1_1_hub') {
+      const done = this.state.experienceOrder.length;
+      return done < 5 ? `${WEEKDAYS[done]}（已體驗 ${done}/5）` : '體驗完成（前往日常）';
+    }
+    const idx = Math.max(0, Math.min(4, this.state.experienceOrder.length - 1));
+    return WEEKDAYS[idx];
+  }
+
+  /**
+   * 取得當前節點可用選項（嚴格依目前存檔/狀態的 state.playthrough 決定是否預覽）
    */
   getChoicesForCurrentNode() {
     const node = this.getCurrentNode();
     if (!node?.choices) return [];
-    const effectivePlaythrough = Math.max(this.state.playthrough, this.meta.maxPlaythrough || 1);
+    const pt = this.state.playthrough || 1;
     return node.choices.map((ch) => ({
       ...ch,
       displayText: this.getFormattedText(ch.text),
-      previewTags: getChoicePreviewTags(ch, effectivePlaythrough),
+      previewTags: getChoicePreviewTags(ch, pt),
     }));
   }
 
   /**
-   * 取得自由排序 Hub 可選項目（過濾已完成的）
+   * 取得自由排序 Hub 可選項目
    */
   getHubOptionsForCurrentNode() {
     const node = this.getCurrentNode();
@@ -70,7 +90,7 @@ export class GameEngine {
   }
 
   /**
-   * 取得對話框常駐數值欄資訊
+   * 取得對話框常駐數值欄資訊（僅當目前節點指定 focusChar 時顯示，不殘留上一位角色）
    */
   getDialogBarStatus() {
     const node = this.getCurrentNode();
@@ -81,7 +101,8 @@ export class GameEngine {
 
     return {
       courage: this.state.courage,
-      playthrough: Math.max(this.state.playthrough, this.meta.maxPlaythrough || 1),
+      playthrough: this.state.playthrough || 1,
+      dayLabel: this.getChapterDayLabel(),
       character: charMeta && charState
         ? {
             id: charId,
@@ -92,6 +113,13 @@ export class GameEngine {
           }
         : null,
     };
+  }
+
+  unlockMetCharacter(charId) {
+    if (!charId || !CHARACTER_MAP[charId]) return;
+    if (!this.state.metCharacters.includes(charId)) {
+      this.state.metCharacters.push(charId);
+    }
   }
 
   recordNodeEntry(node, { silent = false } = {}) {
@@ -105,10 +133,23 @@ export class GameEngine {
       this.saveManager.saveMeta(this.meta);
     }
 
+    // 紀錄已登場角色（用於狀態頁防劇透）
+    if (node.focusChar) this.unlockMetCharacter(node.focusChar);
+    if (Array.isArray(node.sprites)) {
+      for (const sp of node.sprites) {
+        this.unlockMetCharacter(sp.char);
+      }
+    }
+
+    // 紀錄已解鎖 CG
+    if (node.cg && !this.meta.unlockedCgs.includes(node.cg)) {
+      this.meta.unlockedCgs.push(node.cg);
+      this.saveManager.saveMeta(this.meta);
+    }
+
     const speaker = this.getFormattedText(node.speaker || '');
     const text = this.getFormattedText(node.text || '');
 
-    // 避免連續重複寫入同一節點回顧
     const lastLog = this.state.logs[this.state.logs.length - 1];
     if (!lastLog || lastLog.nodeId !== node.id || lastLog.type !== 'line') {
       this.state.logs.push({
@@ -119,6 +160,8 @@ export class GameEngine {
         text,
       });
     }
+
+    let shouldAutoSave = false;
 
     if (node.rewrite) {
       const exists = this.state.rewrites.some(
@@ -138,16 +181,29 @@ export class GameEngine {
         kind: 'rewrite',
         label: `${node.rewrite.title}：${node.rewrite.detail}`,
       });
+      shouldAutoSave = true;
     }
 
     if (node.chapterEnd) {
       if (!this.meta.completedChapters.includes(node.chapterEnd.chapter)) {
         this.meta.completedChapters.push(node.chapterEnd.chapter);
       }
-      if (node.chapterEnd.chapter === 'chapter1' && this.meta.maxPlaythrough < 2) {
-        this.meta.maxPlaythrough = 2;
+      if (node.chapterEnd.chapter === 'chapter1') {
+        if (this.meta.maxPlaythrough < 2) {
+          this.meta.maxPlaythrough = 2;
+        }
+        const endingName = this.state.selectedClub ? `${this.state.selectedClub}路線結尾` : '試玩版結尾';
+        this.state.completedEnding = endingName;
+        if (this.state.selectedClub && !this.meta.unlockedEndings.includes(this.state.selectedClub)) {
+          this.meta.unlockedEndings.push(this.state.selectedClub);
+        }
       }
       this.saveManager.saveMeta(this.meta);
+      shouldAutoSave = true;
+    }
+
+    if (shouldAutoSave) {
+      this.saveAuto();
     }
 
     if (this.audio) {
@@ -156,9 +212,6 @@ export class GameEngine {
     }
   }
 
-  /**
-   * 推進至下一節點（若當前需要選擇、Hub、命名輸入或已達章節結尾則不自動推進）
-   */
   advance({ silent = false } = {}) {
     const node = this.getCurrentNode();
     if (!node) return { moved: false, reason: 'missing_node' };
@@ -194,29 +247,32 @@ export class GameEngine {
     return { moved: true, node: nextNode };
   }
 
-  /**
-   * 序章主管叫人時設定姓名與暱稱
-   */
   submitProtagonistName(fullName, nickname) {
-    const cleanFull = (fullName || '').trim() || '周子恆';
-    const cleanNick = (nickname || '').trim() || cleanFull.slice(-2) || '子恆';
+    const rawFull = (fullName || '').trim();
+    const rawNick = (nickname || '').trim();
+    const usedDefault = !rawFull && !rawNick;
+    const cleanFull = rawFull || '周子恆';
+    const cleanNick = rawNick || (rawFull ? rawFull.slice(-2) : '子恆');
     const node = this.getCurrentNode();
+
     this.state.protagonist.fullName = cleanFull;
     this.state.protagonist.nickname = cleanNick;
+    this.meta.lastProtagonist = { fullName: cleanFull, nickname: cleanNick };
+    this.saveManager.saveMeta(this.meta);
+
     if (node) {
       this.state.flags[`named_${node.id}`] = true;
     }
     this.state.logs.push({
       type: 'system',
-      text: `已設定姓名「${cleanFull}」、暱稱「${cleanNick}」`,
+      text: usedDefault
+        ? `使用預設姓名「${cleanFull}」、暱稱「${cleanNick}」`
+        : `已設定姓名「${cleanFull}」、暱稱「${cleanNick}」`,
     });
     this.saveAuto();
     return this.advance();
   }
 
-  /**
-   * 自由排序 Hub 選擇一個分支
-   */
   selectHubOption(optionKey) {
     const node = this.getCurrentNode();
     if (!node?.hub) throw new Error('當前節點並非自由排序樞紐');
@@ -238,9 +294,6 @@ export class GameEngine {
     return this.goToNode(opt.next);
   }
 
-  /**
-   * 執行一般劇情選項
-   */
   selectChoice(choiceId) {
     const node = this.getCurrentNode();
     const choice = node?.choices?.find((c) => c.id === choiceId);
@@ -266,7 +319,6 @@ export class GameEngine {
       });
     }
 
-    // 稱呼進階 / 變化
     if (choice.addressChange) {
       const addrResult = applyAddressChange(
         this.state,
@@ -290,7 +342,6 @@ export class GameEngine {
       }
     }
 
-    // 週六誤會：未優先解釋且已進階稱呼之角色，稱呼退回全名並明確提示
     if (choice.regressOthersExcept) {
       for (const cid of EXPLAIN_CANDIDATES) {
         if (cid === choice.regressOthersExcept) continue;
@@ -313,7 +364,6 @@ export class GameEngine {
       }
     }
 
-    // 特殊旗標：選社與週六解釋對象
     if (choice.flag) {
       this.state.flags[choice.flag] = true;
       if (choice.flag.startsWith('club:')) {
@@ -327,7 +377,6 @@ export class GameEngine {
       }
     }
 
-    // 現實種子
     if (choice.realitySeed) {
       const exists = this.state.realitySeeds.some((s) => s.id === choice.realitySeed.id);
       if (!exists) {
@@ -356,17 +405,12 @@ export class GameEngine {
 
     if (this.audio) this.audio.playSfx('choice_confirm');
 
-    // 跳轉但不清空剛產生的 feedback，讓下一個節點對話框看得到選後變化
     this.goToNode(choice.next, { clearFeedback: false });
     this.saveAuto();
     return { moved: true, feedback: [...this.lastFeedback] };
   }
 
-  /**
-   * 快轉／跳過（支援未讀與已讀）：
-   * 停在下一個：選擇、自由排序樞紐、命名輸入、現實改寫提示（L1/L2）或章節結尾。
-   */
-  skipUntilStop(maxSteps = 200) {
+  skipUntilStop(maxSteps = 250) {
     let steps = 0;
     let stopReason = 'max_steps';
 
@@ -427,9 +471,11 @@ export class GameEngine {
       this.meta.maxPlaythrough = nextPt;
       this.saveManager.saveMeta(this.meta);
     }
+    const carryName = this.meta.lastProtagonist?.fullName || this.state.protagonist.fullName;
+    const carryNick = this.meta.lastProtagonist?.nickname || this.state.protagonist.nickname;
     this.state = createInitialState({
-      fullName: this.state.protagonist.fullName,
-      nickname: this.state.protagonist.nickname,
+      fullName: carryName,
+      nickname: carryNick,
       playthrough: nextPt,
       readNodes: this.meta.readNodes,
       settings: this.state.settings,
@@ -468,7 +514,6 @@ export class GameEngine {
       if (this.audio) this.audio.playSfx('error_beep');
       return res;
     }
-    // 保留目前的設定與已讀節點
     res.state.settings = { ...this.state.settings };
     res.state.readNodes = [...new Set([...this.meta.readNodes, ...res.state.readNodes])];
     this.state = res.state;
