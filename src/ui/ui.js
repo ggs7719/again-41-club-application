@@ -49,6 +49,7 @@ export class GameUI {
     this.logOrder = 'asc'; // 'asc' (從早到晚) | 'desc'
     this.dialogHidden = false;
     this.lightbox = null; // { type: 'cg', key, title } | { type: 'char', charId } | null
+    this.pseudoFullscreen = false;
 
     this.stageMounted = false;
     this.activeBgSlot = 'a';
@@ -193,15 +194,49 @@ export class GameUI {
     this.engine.skipUntilStop();
   }
 
+  isFullscreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        this.pseudoFullscreen
+    );
+  }
+
   toggleFullscreen() {
     const doc = document;
     const el = doc.documentElement;
-    if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
-      const req = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (req) Promise.resolve(req.call(el)).catch(() => {});
-    } else {
+    const nativeActive = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+
+    if (nativeActive) {
       const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
       if (exit) Promise.resolve(exit.call(doc)).catch(() => {});
+      this.pseudoFullscreen = false;
+      this.render();
+      return;
+    }
+
+    if (this.pseudoFullscreen) {
+      this.pseudoFullscreen = false;
+      this.render();
+      return;
+    }
+
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) {
+      Promise.resolve(req.call(el))
+        .then(() => {
+          this.render();
+        })
+        .catch(() => {
+          // iOS Safari 等不支援或被拒絕時切換沉浸全螢幕
+          this.pseudoFullscreen = true;
+          this.render();
+        });
+    } else {
+      // iPhone Safari 沒有 requestFullscreen，直接啟用沉浸全螢幕並收合網址列
+      this.pseudoFullscreen = true;
+      window.scrollTo(0, 1);
+      this.render();
     }
   }
 
@@ -318,7 +353,7 @@ export class GameUI {
     const state = this.engine.state;
     const bar = this.engine.getDialogBarStatus();
 
-    stage.className = `game-stage timeline-${node?.timeline || 'adult'} ${state.settings.reducedMotion ? 'reduced-motion' : ''}`;
+    stage.className = `game-stage timeline-${node?.timeline || 'adult'} ${state.settings.reducedMotion ? 'reduced-motion' : ''} ${this.pseudoFullscreen ? 'immersive-fullscreen' : ''}`.trim();
 
     // 1. 雙層背景交叉淡入淡出
     const bgUrl = node?.bg ? BG_ASSETS[node.bg] : '';
@@ -362,7 +397,7 @@ export class GameUI {
         <button class="tool-btn ${this.autoPlaying ? 'active' : ''}" data-action="toggle-auto">自動</button>
         <button class="tool-btn" data-action="skip">快轉跳過</button>
         <button class="tool-btn" data-action="modal-settings">設定</button>
-        <button class="tool-btn ${document.fullscreenElement ? 'active' : ''}" data-action="toggle-fullscreen">${document.fullscreenElement ? '退全螢幕' : '全螢幕'}</button>
+        <button class="tool-btn ${this.isFullscreenActive() ? 'active' : ''}" data-action="toggle-fullscreen">${this.isFullscreenActive() ? '退全螢幕' : '全螢幕'}</button>
         <button class="tool-btn" data-action="go-title">標題</button>
       </div>
     `;

@@ -25,6 +25,7 @@ body,
 #app {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   color: var(--ink-main);
@@ -225,7 +226,7 @@ body,
   height: 54vh;
   max-height: 486px;
   max-width: 61vw;
-  bottom: calc(145px + 10vh);
+  bottom: calc(145px + 5vh);
   left: 50%;
 }
 
@@ -252,7 +253,36 @@ body,
   transition: opacity 0.15s linear !important;
 }
 
-/* 頂部工具列 */
+/* 沉浸全螢幕（支援 iPhone Safari 無原生 Fullscreen API 環境） */
+.game-stage.immersive-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 40;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.game-stage.immersive-fullscreen .top-toolbar {
+  background: transparent;
+  justify-content: flex-end;
+  padding: 6px 10px;
+}
+
+.game-stage.immersive-fullscreen .scene-badge {
+  display: none;
+}
+
+.game-stage.immersive-fullscreen .toolbar-actions {
+  display: flex;
+  justify-content: flex-end;
+  width: auto;
+}
+
+.game-stage.immersive-fullscreen .toolbar-actions .tool-btn:not([data-action="toggle-fullscreen"]) {
+  display: none;
+}
 .top-toolbar {
   position: relative;
   z-index: 10;
@@ -946,7 +976,7 @@ body,
   .sprite-item.sprite-wide-teacher {
     height: 48vh;
     max-width: 94vw;
-    bottom: 115px;
+    bottom: 85px;
     left: 50%;
   }
 
