@@ -48,6 +48,7 @@ export class GameUI {
     this.pendingOverwriteSlot = null;
     this.logOrder = 'asc'; // 'asc' (從早到晚) | 'desc'
     this.dialogHidden = false;
+    this.lightbox = null; // { type: 'cg', key, title } | { type: 'char', charId } | null
 
     this.stageMounted = false;
     this.activeBgSlot = 'a';
@@ -119,6 +120,13 @@ export class GameUI {
 
   bindGlobalKeys() {
     window.addEventListener('keydown', (e) => {
+      if (this.lightbox) {
+        if (e.key === 'Escape') {
+          this.lightbox = null;
+          this.renderModalOnly();
+        }
+        return;
+      }
       if (this.activeModal) {
         if (e.key === 'Escape') {
           this.activeModal = null;
@@ -604,7 +612,7 @@ export class GameUI {
             const addr = ADDRESS_STAGES[cs.address];
             const portrait = CHAR_ASSETS[c.id]?.normal || '';
             return `
-              <div class="char-card">
+              <div class="char-card clickable-card" data-zoom-char="${c.id}" title="點擊放大檢視角色資料">
                 <img class="char-portrait" src="${portrait}" alt="${escapeHtml(c.name)}" />
                 <div class="char-card-body">
                   <div class="char-card-head">
@@ -753,7 +761,7 @@ export class GameUI {
           ${CG_GALLERY_LIST.map((cg) => {
             const got = unlockedCgs.includes(cg.key);
             return `
-              <div class="gallery-card">
+              <div class="gallery-card ${got ? 'clickable-card' : ''}" ${got ? `data-zoom-cg="${cg.key}" title="點擊放大檢視 CG"` : ''}>
                 ${
                   got
                     ? `<img class="gallery-thumb" src="${CG_ASSETS[cg.key]}" alt="${escapeHtml(cg.title)}" />`
@@ -811,20 +819,94 @@ export class GameUI {
           <div class="modal-body">${body}</div>
         </div>
       </div>
+      ${this.renderLightboxHtml()}
     `;
 
     this.bindModalEvents(slot);
   }
 
+  renderLightboxHtml() {
+    if (!this.lightbox) return '';
+    if (this.lightbox.type === 'cg') {
+      const meta = CG_GALLERY_LIST.find((g) => g.key === this.lightbox.key);
+      const url = CG_ASSETS[this.lightbox.key];
+      if (!url) return '';
+      return `
+        <div class="lightbox-backdrop" data-action="close-lightbox">
+          <div class="lightbox-cg-card" data-stop-prop="1">
+            <img class="lightbox-cg-img" src="${url}" alt="${escapeHtml(meta?.title || '')}" />
+            <div class="lightbox-cg-foot">
+              <strong>${escapeHtml(meta?.title || '')}</strong>
+              <button class="close-btn" data-action="close-lightbox-btn">關閉放大</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    if (this.lightbox.type === 'char') {
+      const c = CHARACTERS.find((x) => x.id === this.lightbox.charId);
+      const cs = this.engine.state.characters[this.lightbox.charId];
+      if (!c || !cs) return '';
+      const addr = ADDRESS_STAGES[cs.address];
+      const portrait = CHAR_ASSETS[c.id]?.normal || '';
+      return `
+        <div class="lightbox-backdrop" data-action="close-lightbox">
+          <div class="lightbox-char-card" data-stop-prop="1">
+            <img class="lightbox-char-img" src="${portrait}" alt="${escapeHtml(c.name)}" />
+            <div class="lightbox-char-info">
+              <div class="char-card-head">
+                <strong style="font-size:20px;">${escapeHtml(c.name)}</strong>
+                <span class="addr-badge ${addr.cssClass}">稱呼：${escapeHtml(addr.label)}</span>
+              </div>
+              <div class="char-meta" style="font-size:13px;">${escapeHtml(c.grade)} · ${escapeHtml(c.classNo)} · ${escapeHtml(c.club)}</div>
+              <div class="char-meta" style="font-size:13px;">服裝：${escapeHtml(c.uniform)}</div>
+              <div>好感：<strong>${cs.affection}/10</strong>　理解：<strong>${cs.understanding}/10</strong></div>
+              <p>${escapeHtml(c.trait)}</p>
+              <div>
+                <button class="close-btn" data-action="close-lightbox-btn">關閉放大</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    return '';
+  }
+
   bindModalEvents(slot) {
+    slot.querySelectorAll('[data-stop-prop]').forEach((el) => {
+      el.addEventListener('click', (e) => e.stopPropagation());
+    });
+
+    slot.querySelectorAll('[data-zoom-cg]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.lightbox = { type: 'cg', key: el.getAttribute('data-zoom-cg') };
+        this.renderModalOnly();
+      });
+    });
+
+    slot.querySelectorAll('[data-zoom-char]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.lightbox = { type: 'char', charId: el.getAttribute('data-zoom-char') };
+        this.renderModalOnly();
+      });
+    });
+
     slot.querySelectorAll('[data-action]').forEach((el) => {
       el.addEventListener('click', (e) => {
         const action = el.getAttribute('data-action');
         if (action === 'close-modal-backdrop' && e.target !== el) return;
         e.stopPropagation();
 
+        if (action === 'close-lightbox' || action === 'close-lightbox-btn') {
+          this.lightbox = null;
+          this.renderModalOnly();
+        }
         if (action === 'close-modal' || action === 'close-modal-backdrop') {
           this.activeModal = null;
+          this.lightbox = null;
           this.pendingOverwriteSlot = null;
           this.renderModalOnly();
         }

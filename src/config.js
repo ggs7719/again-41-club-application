@@ -1,4 +1,4 @@
-export const GAME_VERSION = 'iAd 0.1.1 v05 261219 00:46';
+export const GAME_VERSION = 'iAd 0.1.1 v06 261219 01:03';
 export const GAME_TITLE = '四十一歲：高中社團申請表，Again？';
 export const SAVE_FORMAT_VERSION = 2;
 export const DEFAULT_PROTAGONIST = {

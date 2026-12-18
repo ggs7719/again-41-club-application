@@ -183,10 +183,10 @@ body,
 
 .sprite-item {
   position: absolute;
-  bottom: 70px;
-  height: 64vh;
-  max-height: 580px;
-  max-width: 42vw;
+  bottom: calc(70px + 20vh);
+  height: 57.6vh;
+  max-height: 522px;
+  max-width: 38vw;
   object-fit: contain;
   object-position: bottom center;
   /* 加強水彩立繪色彩飽滿度與對比，避免畫面過淡 */
@@ -214,26 +214,26 @@ body,
 
 /* 局部道具特寫（主管手指、拿飲料、拿手機、申請表）避免過大 */
 .sprite-item.sprite-prop {
-  height: 36vh;
-  max-height: 310px;
-  bottom: 185px;
-  max-width: 34vw;
+  height: 32.4vh;
+  max-height: 279px;
+  bottom: calc(185px + 20vh);
+  max-width: 31vw;
 }
 
 /* 地理老師為 16:9 寬畫幅講桌立繪，需置中拉高避免被對話框遮住 */
 .sprite-item.sprite-wide-teacher {
-  height: 60vh;
-  max-height: 540px;
-  max-width: 68vw;
-  bottom: 145px;
+  height: 54vh;
+  max-height: 486px;
+  max-width: 61vw;
+  bottom: calc(145px + 20vh);
   left: 50%;
 }
 
 /* 沈宸夏等半身立繪保留胸口與兩隻不對稱袖子 */
 .sprite-item.sprite-halfbody {
-  bottom: 120px;
-  height: 58vh;
-  max-height: 510px;
+  bottom: calc(120px + 20vh);
+  height: 52.2vh;
+  max-height: 459px;
 }
 
 .sprite-item.entering {
@@ -511,6 +511,92 @@ body,
   padding: 8px 10px;
   font-size: 12px;
   font-weight: 600;
+}
+
+.clickable-card {
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.clickable-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-warm);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+/* 點擊放大 Lightbox */
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 17, 24, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+
+.lightbox-cg-card {
+  max-width: min(1040px, 95vw);
+  max-height: 92vh;
+  background: var(--paper-solid);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+}
+
+.lightbox-cg-img {
+  width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  background: #14161e;
+}
+
+.lightbox-cg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  gap: 12px;
+}
+
+.lightbox-char-card {
+  width: min(640px, 94vw);
+  max-height: 90vh;
+  background: var(--paper-solid);
+  border: 1px solid var(--paper-border);
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  padding: 22px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  overflow-y: auto;
+}
+
+.lightbox-char-img {
+  width: 220px;
+  max-height: 68vh;
+  object-fit: contain;
+  background: #f5efe3;
+  border-radius: 14px;
+  border: 1px solid rgba(140, 118, 96, 0.28);
+  padding: 8px;
+  flex-shrink: 0;
+  filter: contrast(1.08) saturate(1.18);
+}
+
+.lightbox-char-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .dialog-box {
@@ -844,30 +930,30 @@ body,
   }
 
   .sprite-item {
-    height: 54vh;
-    max-height: 460px;
-    bottom: 105px;
-    max-width: 72vw;
+    height: 66vh;
+    max-height: 560px;
+    bottom: 115px;
+    max-width: 84vw;
   }
 
   .sprite-item.sprite-prop {
-    height: 30vh;
-    max-height: 240px;
-    bottom: 175px;
-    max-width: 60vw;
+    height: 36vh;
+    max-height: 290px;
+    bottom: 165px;
+    max-width: 68vw;
   }
 
   .sprite-item.sprite-wide-teacher {
-    height: 42vh;
-    max-width: 92vw;
-    bottom: 165px;
+    height: 48vh;
+    max-width: 94vw;
+    bottom: 145px;
     left: 50%;
   }
 
   .sprite-item.sprite-halfbody {
-    bottom: 135px;
-    height: 50vh;
-    max-height: 410px;
+    bottom: 120px;
+    height: 62vh;
+    max-height: 520px;
   }
 
   .sprite-item.sprite-pos-center {
@@ -901,36 +987,60 @@ body,
     word-break: break-word;
     max-width: 92vw;
     text-align: center;
-    font-size: 12px;
+    font-size: 11px;
+    padding: 4px 9px;
   }
 
   .dialog-wrapper {
-    padding: 0 8px 8px;
+    padding: 0 6px 6px;
     width: 100%;
     max-width: 100%;
+    gap: 5px;
   }
 
   .dialog-box {
     width: 100%;
     max-width: 100%;
-    padding: 10px 12px 12px;
+    padding: 8px 10px 9px;
+    border-radius: 14px;
   }
 
   .dialog-header {
-    gap: 6px;
+    gap: 4px;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .speaker-name {
+    font-size: 14px;
   }
 
   .dialog-text {
-    font-size: 14px;
-    line-height: 1.58;
-    min-height: 64px;
+    font-size: 13.5px;
+    line-height: 1.48;
+    min-height: 46px;
     word-break: break-word;
     overflow-wrap: anywhere;
   }
 
-  .status-bar-inline {
+  .dialog-footer {
+    margin-top: 5px;
     font-size: 11px;
+  }
+
+  .status-bar-inline {
+    font-size: 10.5px;
     gap: 4px;
     max-width: 100%;
+  }
+
+  .lightbox-char-card {
+    flex-direction: column;
+    padding: 16px;
+  }
+
+  .lightbox-char-img {
+    width: 180px;
+    max-height: 42vh;
   }
 }
