@@ -1,4 +1,4 @@
-import { SAVE_FORMAT_VERSION, GAME_VERSION } from '../config.js';
+import { SAVE_FORMAT_VERSION } from '../config.js';
 import { ALL_NODES, NODE_MAP } from '../story/index.js';
 import { CHARACTERS, CLUB_LIST, ADDRESS_STAGE_KEYS } from '../story/characters.js';
 import { createInitialState } from './state.js';
@@ -248,7 +248,7 @@ export class SaveManager {
     const record = {
       slotId,
       savedAt: new Date().toISOString(),
-      version: GAME_VERSION,
+      formatVersion: SAVE_FORMAT_VERSION,
       summary: {
         chapter: node?.chapter === 'chapter1' ? '第一章' : '序章',
         scene: node?.scene || state.currentNodeId,

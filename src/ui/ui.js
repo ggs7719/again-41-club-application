@@ -1,4 +1,4 @@
-import { GAME_VERSION, GAME_TITLE } from '../config.js';
+import { VERSION_URL, GAME_TITLE } from '../config.js';
 import { BG_ASSETS, CG_ASSETS, CHAR_ASSETS } from '../story/assets.js';
 import { CHARACTERS, ADDRESS_STAGES, CLUB_NAME_MAP, CLUB_LIST } from '../story/characters.js';
 import { AUTO_SPEED_PRESETS } from '../engine/state.js';
@@ -53,28 +53,61 @@ export class GameUI {
     this.lightbox = null; // { type: 'cg', key, title } | { type: 'char', charId } | null
     this.pseudoFullscreen = false;
     this.fullscreenNotice = null;
+    this.loadedVersion = null;
+    this.bgTransitionToken = 0;
 
     this.stageMounted = false;
     this.activeBgSlot = 'a';
     this.currentBgUrl = '';
     this.spriteNodes = new Map();
+    this.leavingTimers = new Map();
 
     document.addEventListener('fullscreenchange', () => {
       if (this.screen === 'game') this.render();
     });
 
     this.preloadKeyAssets();
+    this.fetchVersion();
     this.engine.subscribe(() => this.render());
     this.bindGlobalKeys();
     this.render();
   }
 
+  async fetchVersion() {
+    if (typeof fetch !== 'function') return;
+    try {
+      const res = await fetch(VERSION_URL, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.version) {
+        this.loadedVersion = String(data.version);
+        this.root.querySelectorAll('[data-version-slot]').forEach((el) => {
+          const prefix = el.getAttribute('data-version-prefix') || '';
+          el.textContent = `${prefix}${this.loadedVersion}`;
+          el.style.display = '';
+        });
+      }
+    } catch {
+      // 讀不到 version.json 時保持隱藏，不顯示舊版本
+    }
+  }
+
+  renderVersionHtml({ prefix = '', className = 'version-tag' } = {}) {
+    const hiddenStyle = this.loadedVersion ? '' : 'display:none;';
+    const text = this.loadedVersion ? `${prefix}${this.loadedVersion}` : '';
+    return `<span class="${className}" data-version-slot="1" data-version-prefix="${escapeHtml(prefix)}" style="${hiddenStyle}">${escapeHtml(text)}</span>`;
+  }
+
   preloadKeyAssets() {
     if (typeof Image === 'undefined') return;
     const urls = [
+      ...Object.values(BG_ASSETS),
+      ...Object.values(CG_ASSETS),
       ...Object.values(CHAR_ASSETS.protagonist),
       ...Object.values(CHAR_ASSETS.manager),
-      CG_ASSETS.reality_ripple,
+      ...Object.values(CHAR_ASSETS)
+        .map((exprs) => exprs?.normal)
+        .filter(Boolean),
     ];
     for (const url of urls) {
       const img = new Image();
@@ -313,32 +346,38 @@ export class GameUI {
       <div class="title-screen" style="background-image: url('${bgUrl}')">
         <div class="orientation-banner">📱 請旋轉手機橫向遊玩，畫面與選項更完整</div>
         <div class="title-card">
-          <div class="title-kicker">水彩繪本風倒敘視覺小說試玩版</div>
-          <h1 class="title-main">${escapeHtml(GAME_TITLE)}</h1>
-          <p class="title-sub">
-            四十一歲一事無成的男人，經過高中校門口「迎新社團博覽會」。<br/>
-            十七歲的每一次選擇，都會悄悄改寫二十四年後的現實。
-          </p>
-          <div class="title-actions">
-            <button class="title-btn primary" data-title-action="start-new">
-              ${maxPt >= 2 ? `開始第 ${maxPt} 輪（全選項預覽已解鎖）` : '開始新遊戲（第 1 輪）'}
-            </button>
-            <button class="title-btn" data-title-action="continue" ${!latestSave ? 'disabled' : ''}>
-              ${
-                latestSave
-                  ? isLatestCompleted
-                    ? `檢視上次結尾（${escapeHtml(latestSave.record.summary.completedEnding || '第一章完')}）`
-                    : `繼續遊戲（${escapeHtml(latestSave.record.summary.chapter)} · ${escapeHtml(latestSave.record.summary.scene)}）`
-                  : '繼續遊戲（尚無存檔）'
-              }
-            </button>
-            <button class="title-btn" data-title-action="open-save">讀取存檔 / 輸入進度編碼</button>
-            <button class="title-btn" data-title-action="open-gallery">結尾與 CG 鑑賞（已收集 ${unlockedCount}/5）</button>
-            <button class="title-btn" data-title-action="open-settings">遊戲設定</button>
-            <button class="title-btn" data-title-action="toggle-fullscreen">${this.isFullscreenActive() ? '退出全螢幕' : '全螢幕／加入主畫面'}</button>
+          <div class="title-hero">
+            <img class="title-hero-img" src="${CG_ASSETS.prologue_club_fair}" alt="迎新社團博覽會主視覺" />
+            <span class="title-hero-badge">17歲・迎新社團博覽會</span>
           </div>
-          ${this.fullscreenNotice ? `<div class="fullscreen-notice">${escapeHtml(this.fullscreenNotice)}</div>` : ''}
-          <div class="version-tag">${escapeHtml(GAME_VERSION)}</div>
+          <div class="title-content">
+            <div class="title-kicker">水彩繪本風倒敘視覺小說試玩版</div>
+            <h1 class="title-main">${escapeHtml(GAME_TITLE)}</h1>
+            <p class="title-sub">
+              四十一歲一事無成的男人，經過高中校門口「迎新社團博覽會」。<br/>
+              十七歲的每一次選擇，都會悄悄改寫二十四年後的現實。
+            </p>
+            <div class="title-actions">
+              <button class="title-btn primary" data-title-action="start-new">
+                ${maxPt >= 2 ? `開始第 ${maxPt} 輪（全選項預覽已解鎖）` : '開始新遊戲（第 1 輪）'}
+              </button>
+              <button class="title-btn" data-title-action="continue" ${!latestSave ? 'disabled' : ''}>
+                ${
+                  latestSave
+                    ? isLatestCompleted
+                      ? `檢視上次結尾（${escapeHtml(latestSave.record.summary.completedEnding || '第一章完')}）`
+                      : `繼續遊戲（${escapeHtml(latestSave.record.summary.chapter)} · ${escapeHtml(latestSave.record.summary.scene)}）`
+                    : '繼續遊戲（尚無存檔）'
+                }
+              </button>
+              <button class="title-btn" data-title-action="open-save">讀取存檔 / 輸入進度編碼</button>
+              <button class="title-btn" data-title-action="open-gallery">結尾與 CG 鑑賞（已收集 ${unlockedCount}/5）</button>
+              <button class="title-btn" data-title-action="open-settings">遊戲設定</button>
+              <button class="title-btn" data-title-action="toggle-fullscreen">${this.isFullscreenActive() ? '退出全螢幕' : '全螢幕／加入主畫面'}</button>
+            </div>
+            ${this.fullscreenNotice ? `<div class="fullscreen-notice">${escapeHtml(this.fullscreenNotice)}</div>` : ''}
+            ${this.renderVersionHtml()}
+          </div>
         </div>
         <div id="modal-slot"></div>
       </div>
@@ -410,10 +449,12 @@ export class GameUI {
 
     stage.className = `game-stage timeline-${node?.timeline || 'adult'} ${state.settings.reducedMotion ? 'reduced-motion' : ''} ${this.pseudoFullscreen ? 'immersive-fullscreen' : ''}`.trim();
 
-    // 1. 雙層背景交叉淡入淡出（同步更新柔焦延伸襯底）
+    // 1. 雙層背景無閃爍預載淡入（先保持舊背景可見，待新背景載入完成後再疊加淡入，避免短暫全暗）
     const bgUrl = node?.bg ? BG_ASSETS[node.bg] : '';
     if (bgUrl && bgUrl !== this.currentBgUrl) {
+      const firstInit = !this.currentBgUrl;
       this.currentBgUrl = bgUrl;
+      const token = ++this.bgTransitionToken;
       const backdrop = stage.querySelector('#bg-backdrop');
       if (backdrop) backdrop.style.backgroundImage = `url('${bgUrl}')`;
       const layerA = stage.querySelector('#bg-layer-a');
@@ -421,10 +462,44 @@ export class GameUI {
       const nextSlot = this.activeBgSlot === 'a' ? 'b' : 'a';
       const incoming = nextSlot === 'a' ? layerA : layerB;
       const outgoing = nextSlot === 'a' ? layerB : layerA;
-      incoming.style.backgroundImage = `url('${bgUrl}')`;
-      incoming.classList.add('active');
-      outgoing.classList.remove('active');
       this.activeBgSlot = nextSlot;
+
+      const applyIncoming = () => {
+        if (token !== this.bgTransitionToken) return;
+        incoming.style.backgroundImage = `url('${bgUrl}')`;
+        if (firstInit) {
+          incoming.style.zIndex = '0';
+          incoming.classList.add('active');
+          outgoing.classList.remove('active');
+          return;
+        }
+        incoming.style.zIndex = '1';
+        outgoing.style.zIndex = '0';
+        outgoing.classList.add('active');
+        incoming.classList.remove('active');
+        requestAnimationFrame(() => {
+          if (token !== this.bgTransitionToken) return;
+          incoming.classList.add('active');
+          setTimeout(() => {
+            if (token !== this.bgTransitionToken) return;
+            outgoing.classList.remove('active');
+            incoming.style.zIndex = '0';
+          }, 680);
+        });
+      };
+
+      if (typeof Image !== 'undefined') {
+        const pre = new Image();
+        pre.src = bgUrl;
+        if (pre.complete) {
+          applyIncoming();
+        } else {
+          pre.onload = applyIncoming;
+          pre.onerror = applyIncoming;
+        }
+      } else {
+        applyIncoming();
+      }
     }
 
     // 2. CG 層與立繪層（結尾 CG 亦可搭配靠左立繪；其他無立繪 CG 節點則自然清空）
@@ -515,7 +590,7 @@ export class GameUI {
         </div>
         <div class="dialog-text">${textHtml}</div>
         <div class="dialog-footer">
-          <span class="version-tag">${escapeHtml(GAME_VERSION)}</span>
+          ${this.renderVersionHtml()}
           <div class="slot-actions">
             <button class="btn-secondary" style="padding:4px 10px; font-size:12px;" data-action="hide-dialog">隱藏對話框</button>
             ${
@@ -550,15 +625,21 @@ export class GameUI {
       if (!nextKeys.has(charKey)) {
         this.spriteNodes.delete(charKey);
         imgEl.classList.add('leaving');
-        setTimeout(() => {
+        const tid = setTimeout(() => {
+          this.leavingTimers.delete(charKey);
           if (imgEl.parentNode === container) container.removeChild(imgEl);
         }, 360);
+        this.leavingTimers.set(charKey, tid);
       }
     }
 
     for (const sp of targetSprites) {
       const url = CHAR_ASSETS[sp.char]?.[sp.expr];
       if (!url) continue;
+      if (this.leavingTimers.has(sp.char)) {
+        clearTimeout(this.leavingTimers.get(sp.char));
+        this.leavingTimers.delete(sp.char);
+      }
       const posClass = `sprite-pos-${sp.pos || 'center'}`;
       const extraClass = getSpriteExtraClass(sp);
       let imgEl = this.spriteNodes.get(sp.char);
@@ -570,11 +651,18 @@ export class GameUI {
         imgEl.src = url;
         container.appendChild(imgEl);
         this.spriteNodes.set(sp.char, imgEl);
-        requestAnimationFrame(() => {
+        const reveal = () => {
           requestAnimationFrame(() => {
             imgEl.classList.remove('entering');
           });
-        });
+        };
+        if (imgEl.complete && imgEl.naturalWidth > 0) {
+          requestAnimationFrame(reveal);
+        } else {
+          imgEl.addEventListener('load', reveal, { once: true });
+          imgEl.addEventListener('error', reveal, { once: true });
+          setTimeout(reveal, 250);
+        }
       } else {
         if (!imgEl.src.endsWith(url)) {
           imgEl.src = url;
@@ -935,7 +1023,7 @@ export class GameUI {
         <div class="slot-actions">
           <button class="btn-primary" data-action="new-playthrough">開啟第 2 輪體驗（測試全選項預覽）</button>
         </div>
-        <div class="char-meta">版本編號：${escapeHtml(GAME_VERSION)}</div>
+        ${this.renderVersionHtml({ prefix: '版本編號：', className: 'char-meta' })}
       `;
     }
 
