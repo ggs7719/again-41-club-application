@@ -31,6 +31,7 @@ function escapeHtml(str) {
 
 function getSpriteExtraClass(sp) {
   if (PROP_SPRITE_KEYS.has(`${sp.char}:${sp.expr}`)) return 'sprite-prop';
+  if (sp.char === 'protagonist' && sp.expr === 'young_back') return 'sprite-young-back';
   if (sp.char === 'geography_teacher') return 'sprite-wide-teacher';
   if (sp.char === 'shen_chenxia') return 'sprite-halfbody';
   if (sp.char === 'gu_qingyi') return 'sprite-gu-qingyi';
@@ -51,6 +52,7 @@ export class GameUI {
     this.dialogHidden = false;
     this.lightbox = null; // { type: 'cg', key, title } | { type: 'char', charId } | null
     this.pseudoFullscreen = false;
+    this.fullscreenNotice = null;
 
     this.stageMounted = false;
     this.activeBgSlot = 'a';
@@ -168,6 +170,17 @@ export class GameUI {
         this.handleAdvance();
       }
     });
+
+    if (typeof window !== 'undefined' && window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        const active = document.activeElement;
+        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
+          setTimeout(() => {
+            active.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }, 60);
+        }
+      });
+    }
   }
 
   handleAdvance() {
@@ -226,12 +239,14 @@ export class GameUI {
       const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
       if (exit) Promise.resolve(exit.call(doc)).catch(() => {});
       this.pseudoFullscreen = false;
+      this.fullscreenNotice = null;
       this.render();
       return;
     }
 
     if (this.pseudoFullscreen) {
       this.pseudoFullscreen = false;
+      this.fullscreenNotice = null;
       this.render();
       return;
     }
@@ -240,18 +255,19 @@ export class GameUI {
     if (req) {
       Promise.resolve(req.call(el))
         .then(() => {
+          this.fullscreenNotice = null;
           this.render();
         })
         .catch(() => {
-          // iOS Safari 等不支援或被拒絕時切換沉浸全螢幕
           this.pseudoFullscreen = true;
-          this.tryCollapseBrowserBar();
+          this.fullscreenNotice =
+            '此瀏覽器（如 iPhone Safari）不支援網頁直接全螢幕隱藏網址列。請點選瀏覽器「分享」→「加入主畫面」，從主畫面開啟即可全螢幕遊玩。';
           this.render();
         });
     } else {
-      // iPhone Safari 沒有 requestFullscreen，啟用沉浸全螢幕並嘗試收合網址列
       this.pseudoFullscreen = true;
-      this.tryCollapseBrowserBar();
+      this.fullscreenNotice =
+        '此瀏覽器（如 iPhone Safari）不支援網頁直接全螢幕隱藏網址列。請點選瀏覽器「分享」→「加入主畫面」，從主畫面開啟即可全螢幕遊玩。';
       this.render();
     }
   }
@@ -295,6 +311,7 @@ export class GameUI {
 
     this.root.innerHTML = `
       <div class="title-screen" style="background-image: url('${bgUrl}')">
+        <div class="orientation-banner">📱 請旋轉手機橫向遊玩，畫面與選項更完整</div>
         <div class="title-card">
           <div class="title-kicker">水彩繪本風倒敘視覺小說試玩版</div>
           <h1 class="title-main">${escapeHtml(GAME_TITLE)}</h1>
@@ -318,7 +335,9 @@ export class GameUI {
             <button class="title-btn" data-title-action="open-save">讀取存檔 / 輸入進度編碼</button>
             <button class="title-btn" data-title-action="open-gallery">結尾與 CG 鑑賞（已收集 ${unlockedCount}/5）</button>
             <button class="title-btn" data-title-action="open-settings">遊戲設定</button>
+            <button class="title-btn" data-title-action="toggle-fullscreen">${this.isFullscreenActive() ? '退出全螢幕' : '全螢幕／加入主畫面'}</button>
           </div>
+          ${this.fullscreenNotice ? `<div class="fullscreen-notice">${escapeHtml(this.fullscreenNotice)}</div>` : ''}
           <div class="version-tag">${escapeHtml(GAME_VERSION)}</div>
         </div>
         <div id="modal-slot"></div>
@@ -351,6 +370,9 @@ export class GameUI {
           this.activeModal = 'settings';
           this.renderModalOnly();
         }
+        if (act === 'toggle-fullscreen') {
+          this.toggleFullscreen();
+        }
       });
     });
 
@@ -360,6 +382,7 @@ export class GameUI {
   mountGameStage() {
     this.root.innerHTML = `
       <div class="game-stage" id="game-stage">
+        <div class="orientation-banner">📱 請旋轉手機橫向遊玩，畫面與選項更完整</div>
         <div class="bg-backdrop" id="bg-backdrop"></div>
         <div class="bg-layer active" id="bg-layer-a"></div>
         <div class="bg-layer" id="bg-layer-b"></div>
@@ -367,6 +390,7 @@ export class GameUI {
         <div class="sprites-layer" id="sprites-layer"></div>
 
         <header class="top-toolbar" id="top-toolbar"></header>
+        <div id="fullscreen-hint-slot"></div>
         <div class="overlay-slot" id="overlay-slot"></div>
         <section class="dialog-wrapper" id="dialog-wrapper"></section>
         <div id="restore-ui-slot"></div>
@@ -438,17 +462,30 @@ export class GameUI {
     const needsNameInput = Boolean(node?.inputName && !state.flags[`named_${node.id}`]);
     const choices = this.engine.getChoicesForCurrentNode();
     const hubOptions = this.engine.getHubOptionsForCurrentNode();
+    const hasOverlay = Boolean(needsNameInput || choices.length || hubOptions.length);
+    stage.className = `game-stage timeline-${node?.timeline || 'adult'} ${state.settings.reducedMotion ? 'reduced-motion' : ''} ${this.pseudoFullscreen ? 'immersive-fullscreen' : ''} ${hasOverlay ? 'has-overlay' : ''}`.trim();
+
+    const fsSlot = stage.querySelector('#fullscreen-hint-slot');
+    if (fsSlot) {
+      fsSlot.innerHTML = this.fullscreenNotice
+        ? `<div class="fullscreen-hint-toast">
+            <span>${escapeHtml(this.fullscreenNotice)}</span>
+            <button class="btn-secondary" data-action="dismiss-fs-notice">知道了</button>
+          </div>`
+        : '';
+    }
+
     const overlaySlot = stage.querySelector('#overlay-slot');
     overlaySlot.innerHTML = this.renderCenterOverlay({ node, needsNameInput, choices, hubOptions });
 
-    // 6. 對話框（含稱呼內文著色與隱藏對話框按鈕）
+    // 6. 對話框（含稱呼內文著色與隱藏對話框按鈕；輸入姓名時隱藏對話框）
     const speakerHtml = this.formatRichAddressHtml(node?.speaker || '', {
       isSpeaker: true,
       speakerCharId: node?.focusChar || null,
     });
     const textHtml = this.formatRichAddressHtml(node?.text || '');
     const dialogWrapper = stage.querySelector('#dialog-wrapper');
-    dialogWrapper.className = `dialog-wrapper ${this.dialogHidden ? 'ui-hidden' : ''}`;
+    dialogWrapper.className = `dialog-wrapper ${this.dialogHidden ? 'ui-hidden' : ''} ${needsNameInput ? 'hidden-for-overlay' : ''}`.trim();
     dialogWrapper.innerHTML = `
       ${
         this.engine.lastFeedback.length
@@ -552,12 +589,12 @@ export class GameUI {
         <div class="overlay-choices">
           <div class="choices-prompt">主管正在叫你的名字，請輸入主角姓名與暱稱（若留空將自動套用預設值）</div>
           <div class="input-group">
-            <label>姓名</label>
-            <input id="input-fullname" type="text" maxlength="10" value="" placeholder="留空將使用預設姓名" />
+            <label for="input-fullname">姓名</label>
+            <input id="input-fullname" type="text" maxlength="10" value="" autocomplete="off" enterkeyhint="next" placeholder="留空將使用預設姓名" />
           </div>
           <div class="input-group">
-            <label>暱稱</label>
-            <input id="input-nickname" type="text" maxlength="8" value="" placeholder="留空將使用預設暱稱" />
+            <label for="input-nickname">暱稱</label>
+            <input id="input-nickname" type="text" maxlength="8" value="" autocomplete="off" enterkeyhint="done" placeholder="留空將使用預設暱稱" />
           </div>
           <button class="btn-primary" data-action="submit-name">確認並繼續</button>
         </div>
@@ -566,19 +603,23 @@ export class GameUI {
 
     if (hubOptions.length) {
       const allDone = hubOptions.every((opt) => opt.completed);
+      const useGrid = hubOptions.length >= 4;
       return `
         <div class="overlay-choices">
           <div class="choices-prompt">${escapeHtml(allDone ? '五個社團皆已體驗完畢，請點擊下方按鈕繼續劇情' : node.hub.prompt)}</div>
-          ${hubOptions
-            .map(
-              (opt) => `
-                <button class="choice-btn" data-hub-key="${escapeHtml(opt.key)}" ${opt.completed ? 'disabled' : ''}>
-                  <span>${escapeHtml(opt.label)}</span>
-                  <span class="preview-tag">${opt.completed ? '已完成' : '前往'}</span>
-                </button>
-              `
-            )
-            .join('')}
+          ${useGrid ? `<div class="scroll-hint-bar">可上下滑動檢視全部 ${hubOptions.length} 個社團選項</div>` : ''}
+          <div class="${useGrid ? 'choices-grid-2col' : ''}" style="${useGrid ? '' : 'display:flex;flex-direction:column;gap:8px;'}">
+            ${hubOptions
+              .map(
+                (opt) => `
+                  <button class="choice-btn" data-hub-key="${escapeHtml(opt.key)}" ${opt.completed ? 'disabled' : ''}>
+                    <span>${escapeHtml(opt.label)}</span>
+                    <span class="preview-tag">${opt.completed ? '已完成' : '前往'}</span>
+                  </button>
+                `
+              )
+              .join('')}
+          </div>
           ${
             allDone
               ? `<button class="btn-primary" style="margin-top:6px; padding:11px 16px; font-size:15px;" data-action="advance">全部完成，進入後續劇情 ▶</button>`
@@ -590,25 +631,29 @@ export class GameUI {
 
     if (choices.length) {
       const pt = this.engine.state.playthrough || 1;
+      const useGrid = choices.length >= 4;
       return `
         <div class="overlay-choices">
           <div class="choices-prompt">請選擇（${pt >= 2 ? '第 2 輪起：已顯示數值影響預覽' : '第 1 輪：選後顯示數值變化'}）</div>
-          ${choices
-            .map(
-              (ch) => `
-                <button class="choice-btn" data-choice-id="${escapeHtml(ch.id)}">
-                  <span>${escapeHtml(ch.displayText)}</span>
-                  ${
-                    ch.previewTags.length
-                      ? `<span class="preview-tags">${ch.previewTags
-                          .map((t) => `<span class="preview-tag">${escapeHtml(t)}</span>`)
-                          .join('')}</span>`
-                      : ''
-                  }
-                </button>
-              `
-            )
-            .join('')}
+          ${useGrid ? `<div class="scroll-hint-bar">可上下滑動檢視全部 ${choices.length} 個選項</div>` : ''}
+          <div class="${useGrid ? 'choices-grid-2col' : ''}" style="${useGrid ? '' : 'display:flex;flex-direction:column;gap:8px;'}">
+            ${choices
+              .map(
+                (ch) => `
+                  <button class="choice-btn" data-choice-id="${escapeHtml(ch.id)}">
+                    <span>${escapeHtml(ch.displayText)}</span>
+                    ${
+                      ch.previewTags.length
+                        ? `<span class="preview-tags">${ch.previewTags
+                            .map((t) => `<span class="preview-tag">${escapeHtml(t)}</span>`)
+                            .join('')}</span>`
+                        : ''
+                    }
+                  </button>
+                `
+              )
+              .join('')}
+          </div>
         </div>
       `;
     }
@@ -1091,11 +1136,15 @@ export class GameUI {
 
   bindStageEvents() {
     this.root
-      .querySelectorAll('#top-toolbar [data-action], #overlay-slot [data-action], #dialog-wrapper [data-action], #restore-ui-slot [data-action]')
+      .querySelectorAll('#top-toolbar [data-action], #fullscreen-hint-slot [data-action], #overlay-slot [data-action], #dialog-wrapper [data-action], #restore-ui-slot [data-action]')
       .forEach((el) => {
         el.addEventListener('click', (e) => {
           e.stopPropagation();
           const action = el.getAttribute('data-action');
+          if (action === 'dismiss-fs-notice') {
+            this.fullscreenNotice = null;
+            this.render();
+          }
           if (action === 'advance') this.handleAdvance();
           if (action === 'toggle-auto') this.toggleAutoPlay();
           if (action === 'skip') this.handleSkip();

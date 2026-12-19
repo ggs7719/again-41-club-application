@@ -39,7 +39,7 @@ export const CHAPTER1_NODES = [
     scene: '1-0 四十一歲，手機群組',
     timeline: 'adult',
     bg: 'office_adult',
-    sprites: [{ char: 'manager', expr: 'finger', pos: 'right' }],
+    sprites: [{ char: 'manager', expr: 'back', pos: 'right' }],
     speaker: '主管',
     text: '{姓名}，飲料呢？',
     next: 'c1_0_03b',
