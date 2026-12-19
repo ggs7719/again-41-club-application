@@ -552,6 +552,7 @@ export class GameUI {
     }
 
     const overlaySlot = stage.querySelector('#overlay-slot');
+    overlaySlot.className = `overlay-slot ${needsNameInput ? 'name-input-mode' : ''}`.trim();
     overlaySlot.innerHTML = this.renderCenterOverlay({ node, needsNameInput, choices, hubOptions });
 
     // 6. 對話框（含稱呼內文著色與隱藏對話框按鈕；輸入姓名時隱藏對話框）
@@ -675,7 +676,7 @@ export class GameUI {
   renderCenterOverlay({ node, needsNameInput, choices, hubOptions }) {
     if (needsNameInput) {
       return `
-        <div class="overlay-choices">
+        <div class="overlay-choices name-input-card">
           <div class="choices-prompt">主管正在叫你的名字，請輸入主角姓名與暱稱（若留空將自動套用預設值）</div>
           <div class="input-group">
             <label for="input-fullname">姓名</label>

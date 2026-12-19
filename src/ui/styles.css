@@ -459,6 +459,17 @@ button,
   box-shadow: var(--shadow-soft);
 }
 
+.overlay-slot.name-input-mode {
+  margin: auto 0 0 0;
+  padding: 0 16px 16px;
+  justify-content: center;
+}
+
+.overlay-choices.name-input-card {
+  width: 80vw;
+  max-width: 1360px;
+}
+
 .choices-prompt {
   font-size: 14px;
   font-weight: 700;
