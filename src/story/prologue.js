@@ -285,7 +285,7 @@ export const PROLOGUE_NODES = [
     scene: '0-1 辦公室，下午',
     timeline: 'adult',
     bg: 'office_adult',
-    sprites: [{ char: 'protagonist', expr: 'drinks', pos: 'left' }],
+    sprites: [{ char: 'protagonist', expr: 'adult_back', pos: 'left' }],
     speaker: '{姓名}',
     text: '我去買。',
     next: 'p_0_2_01',

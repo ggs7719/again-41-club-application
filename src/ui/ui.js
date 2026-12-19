@@ -60,9 +60,23 @@ export class GameUI {
       if (this.screen === 'game') this.render();
     });
 
+    this.preloadKeyAssets();
     this.engine.subscribe(() => this.render());
     this.bindGlobalKeys();
     this.render();
+  }
+
+  preloadKeyAssets() {
+    if (typeof Image === 'undefined') return;
+    const urls = [
+      ...Object.values(CHAR_ASSETS.protagonist),
+      ...Object.values(CHAR_ASSETS.manager),
+      CG_ASSETS.reality_ripple,
+    ];
+    for (const url of urls) {
+      const img = new Image();
+      img.src = url;
+    }
   }
 
   enterGame() {
@@ -230,13 +244,28 @@ export class GameUI {
         .catch(() => {
           // iOS Safari 等不支援或被拒絕時切換沉浸全螢幕
           this.pseudoFullscreen = true;
+          this.tryCollapseBrowserBar();
           this.render();
         });
     } else {
-      // iPhone Safari 沒有 requestFullscreen，直接啟用沉浸全螢幕並收合網址列
+      // iPhone Safari 沒有 requestFullscreen，啟用沉浸全螢幕並嘗試收合網址列
       this.pseudoFullscreen = true;
-      window.scrollTo(0, 1);
+      this.tryCollapseBrowserBar();
       this.render();
+    }
+  }
+
+  tryCollapseBrowserBar() {
+    try {
+      document.documentElement.style.minHeight = 'calc(100vh + 2px)';
+      setTimeout(() => {
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          document.documentElement.style.minHeight = '';
+        }, 180);
+      }, 40);
+    } catch {
+      // ignore
     }
   }
 
@@ -370,17 +399,16 @@ export class GameUI {
       this.activeBgSlot = nextSlot;
     }
 
-    // 2. CG 層（有 CG 時清空立繪以免重複人物或半透明殘影）
+    // 2. CG 層與立繪層（結尾 CG 亦可搭配靠左立繪；其他無立繪 CG 節點則自然清空）
     const cgLayer = stage.querySelector('#cg-layer');
     const cgUrl = node?.cg ? CG_ASSETS[node.cg] : '';
     if (cgUrl) {
       cgLayer.style.backgroundImage = `url('${cgUrl}')`;
-      cgLayer.classList.add('active');
-      this.updateSprites(stage.querySelector('#sprites-layer'), [], true);
+      cgLayer.className = `cg-layer active ${node.cg === 'reality_ripple' ? 'cg-reality-ripple' : ''}`.trim();
     } else {
-      cgLayer.classList.remove('active');
-      this.updateSprites(stage.querySelector('#sprites-layer'), node?.sprites || [], false);
+      cgLayer.className = 'cg-layer';
     }
+    this.updateSprites(stage.querySelector('#sprites-layer'), node?.sprites || [], false);
 
     // 4. 頂部工具列（含第一章星期指示）
     const toolbar = stage.querySelector('#top-toolbar');
