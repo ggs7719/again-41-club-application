@@ -33,6 +33,7 @@ function getSpriteExtraClass(sp) {
   if (PROP_SPRITE_KEYS.has(`${sp.char}:${sp.expr}`)) return 'sprite-prop';
   if (sp.char === 'geography_teacher') return 'sprite-wide-teacher';
   if (sp.char === 'shen_chenxia') return 'sprite-halfbody';
+  if (sp.char === 'gu_qingyi') return 'sprite-gu-qingyi';
   return '';
 }
 
@@ -359,6 +360,7 @@ export class GameUI {
   mountGameStage() {
     this.root.innerHTML = `
       <div class="game-stage" id="game-stage">
+        <div class="bg-backdrop" id="bg-backdrop"></div>
         <div class="bg-layer active" id="bg-layer-a"></div>
         <div class="bg-layer" id="bg-layer-b"></div>
         <div class="cg-layer" id="cg-layer"></div>
@@ -384,10 +386,12 @@ export class GameUI {
 
     stage.className = `game-stage timeline-${node?.timeline || 'adult'} ${state.settings.reducedMotion ? 'reduced-motion' : ''} ${this.pseudoFullscreen ? 'immersive-fullscreen' : ''}`.trim();
 
-    // 1. 雙層背景交叉淡入淡出
+    // 1. 雙層背景交叉淡入淡出（同步更新柔焦延伸襯底）
     const bgUrl = node?.bg ? BG_ASSETS[node.bg] : '';
     if (bgUrl && bgUrl !== this.currentBgUrl) {
       this.currentBgUrl = bgUrl;
+      const backdrop = stage.querySelector('#bg-backdrop');
+      if (backdrop) backdrop.style.backgroundImage = `url('${bgUrl}')`;
       const layerA = stage.querySelector('#bg-layer-a');
       const layerB = stage.querySelector('#bg-layer-b');
       const nextSlot = this.activeBgSlot === 'a' ? 'b' : 'a';
