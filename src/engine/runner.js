@@ -24,6 +24,7 @@ export class GameEngine {
       readNodes: this.meta.readNodes,
     });
     this.lastFeedback = [];
+    this.lineIndex = 0;
     this.listeners = new Set();
     this.recordNodeEntry(this.getCurrentNode());
   }
@@ -43,6 +44,31 @@ export class GameEngine {
 
   getFormattedText(raw) {
     return interpolateText(raw, this.state.protagonist);
+  }
+
+  /**
+   * 將當前節點對話依換行分段，一次僅顯示一行
+   */
+  getCurrentLines() {
+    const node = this.getCurrentNode();
+    if (!node) return [''];
+    const formatted = this.getFormattedText(node.text || '');
+    const lines = formatted
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return lines.length ? lines : [''];
+  }
+
+  getCurrentLineInfo() {
+    const lines = this.getCurrentLines();
+    const index = Math.max(0, Math.min(this.lineIndex || 0, lines.length - 1));
+    return {
+      text: lines[index] ?? '',
+      index,
+      total: lines.length,
+      isLastLine: index >= lines.length - 1,
+    };
   }
 
   /**
@@ -215,6 +241,12 @@ export class GameEngine {
   advance({ silent = false } = {}) {
     const node = this.getCurrentNode();
     if (!node) return { moved: false, reason: 'missing_node' };
+    const lineInfo = this.getCurrentLineInfo();
+    if (!lineInfo.isLastLine) {
+      this.lineIndex = lineInfo.index + 1;
+      if (!silent) this.emit();
+      return { moved: true, reason: 'next_line' };
+    }
     if (node.inputName && !this.state.flags[`named_${node.id}`]) {
       return { moved: false, reason: 'input_name' };
     }
@@ -242,6 +274,7 @@ export class GameEngine {
     if (!nextNode) throw new Error(`目標節點不存在: ${nextId}`);
     if (clearFeedback) this.lastFeedback = [];
     this.state.currentNodeId = nextId;
+    this.lineIndex = 0;
     this.recordNodeEntry(nextNode, { silent });
     this.emit();
     return { moved: true, node: nextNode };
@@ -410,7 +443,7 @@ export class GameEngine {
     return { moved: true, feedback: [...this.lastFeedback] };
   }
 
-  skipUntilStop(maxSteps = 250) {
+  skipUntilStop(maxSteps = 600) {
     let steps = 0;
     let stopReason = 'max_steps';
 
@@ -425,21 +458,25 @@ export class GameEngine {
         break;
       }
       if (node.inputName && !this.state.flags[`named_${node.id}`]) {
+        this.lineIndex = Math.max(0, this.getCurrentLines().length - 1);
         stopReason = 'input_name';
         break;
       }
       if (node.hub) {
         const completed = this.state[node.hub.recordKey] || [];
         if (completed.length < node.hub.options.length) {
+          this.lineIndex = Math.max(0, this.getCurrentLines().length - 1);
           stopReason = 'hub';
           break;
         }
       }
       if (node.choices?.length) {
+        this.lineIndex = Math.max(0, this.getCurrentLines().length - 1);
         stopReason = 'choices';
         break;
       }
       if (node.chapterEnd) {
+        this.lineIndex = Math.max(0, this.getCurrentLines().length - 1);
         stopReason = 'chapter_end';
         break;
       }
@@ -481,6 +518,7 @@ export class GameEngine {
       settings: this.state.settings,
     });
     this.lastFeedback = [];
+    this.lineIndex = 0;
     this.recordNodeEntry(this.getCurrentNode());
     this.emit();
   }
@@ -499,6 +537,7 @@ export class GameEngine {
     if (!record) return { ok: false, error: '該存檔欄位為空。' };
     this.state = structuredClone(record.state);
     this.lastFeedback = [];
+    this.lineIndex = 0;
     if (this.audio) this.audio.playSfx('load_done');
     this.emit();
     return { ok: true, record };
@@ -518,6 +557,7 @@ export class GameEngine {
     res.state.readNodes = [...new Set([...this.meta.readNodes, ...res.state.readNodes])];
     this.state = res.state;
     this.lastFeedback = [];
+    this.lineIndex = 0;
     this.recordNodeEntry(this.getCurrentNode(), { silent: true });
     if (this.audio) this.audio.playSfx('load_done');
     this.emit();

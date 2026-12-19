@@ -256,3 +256,28 @@ test('音訊系統未點擊解鎖前不播放，且 BGM／音效／環境聲與�
   audio.playSfx('ui_click');
   assert.equal(audio.lastPlayedSfx.volume, 0);
 });
+
+test('多行對話分段推進，一次僅顯示一行', () => {
+  const engine = new GameEngine({ storage: createMemoryStorage() });
+  engine.goToNode('p_0_1_03');
+  let info = engine.getCurrentLineInfo();
+  assert.equal(info.total, 3);
+  assert.equal(info.index, 0);
+  assert.equal(info.text, '我四十一歲。');
+
+  const r1 = engine.advance();
+  assert.equal(r1.reason, 'next_line');
+  info = engine.getCurrentLineInfo();
+  assert.equal(info.index, 1);
+  assert.equal(info.text, '房子買不起，車也沒有。');
+  assert.equal(engine.getCurrentNode().id, 'p_0_1_03');
+
+  engine.advance();
+  info = engine.getCurrentLineInfo();
+  assert.equal(info.index, 2);
+  assert.equal(info.isLastLine, true);
+
+  engine.advance();
+  assert.equal(engine.getCurrentNode().id, 'p_0_1_04');
+  assert.equal(engine.getCurrentLineInfo().index, 0);
+});

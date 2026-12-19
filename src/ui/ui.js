@@ -458,10 +458,11 @@ export class GameUI {
       </div>
     `;
 
-    // 5. 中央選擇／命名／Hub
-    const needsNameInput = Boolean(node?.inputName && !state.flags[`named_${node.id}`]);
-    const choices = this.engine.getChoicesForCurrentNode();
-    const hubOptions = this.engine.getHubOptionsForCurrentNode();
+    // 5. 中央選擇／命名／Hub（多行對話於最後一行才顯示選擇／命名面板）
+    const lineInfo = this.engine.getCurrentLineInfo();
+    const needsNameInput = Boolean(lineInfo.isLastLine && node?.inputName && !state.flags[`named_${node.id}`]);
+    const choices = lineInfo.isLastLine ? this.engine.getChoicesForCurrentNode() : [];
+    const hubOptions = lineInfo.isLastLine ? this.engine.getHubOptionsForCurrentNode() : [];
     const hasOverlay = Boolean(needsNameInput || choices.length || hubOptions.length);
     stage.className = `game-stage timeline-${node?.timeline || 'adult'} ${state.settings.reducedMotion ? 'reduced-motion' : ''} ${this.pseudoFullscreen ? 'immersive-fullscreen' : ''} ${hasOverlay ? 'has-overlay' : ''}`.trim();
 
@@ -483,7 +484,7 @@ export class GameUI {
       isSpeaker: true,
       speakerCharId: node?.focusChar || null,
     });
-    const textHtml = this.formatRichAddressHtml(node?.text || '');
+    const textHtml = this.formatRichAddressHtml(lineInfo.text || '');
     const dialogWrapper = stage.querySelector('#dialog-wrapper');
     dialogWrapper.className = `dialog-wrapper ${this.dialogHidden ? 'ui-hidden' : ''} ${needsNameInput ? 'hidden-for-overlay' : ''}`.trim();
     dialogWrapper.innerHTML = `
@@ -518,8 +519,8 @@ export class GameUI {
           <div class="slot-actions">
             <button class="btn-secondary" style="padding:4px 10px; font-size:12px;" data-action="hide-dialog">隱藏對話框</button>
             ${
-              !choices.length && !hubOptions.length && !needsNameInput && !node?.chapterEnd
-                ? `<button class="next-btn" data-action="advance">繼續 ▶</button>`
+              !lineInfo.isLastLine || (!choices.length && !hubOptions.length && !needsNameInput && !node?.chapterEnd)
+                ? `<button class="next-btn" data-action="advance">繼續 ▶${lineInfo.total > 1 ? ` (${lineInfo.index + 1}/${lineInfo.total})` : ''}</button>`
                 : `<span style="align-self:center;">${node?.chapterEnd ? '章節已結束' : '請完成選擇'}</span>`
             }
           </div>
