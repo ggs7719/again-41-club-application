@@ -55,6 +55,7 @@ export const CHAR_ASSETS = {
   shen_chenxia: char8('shen_chenxia'),
   protagonist: {
     adult_back: 'assets/char/char_protagonist_adult_back.webp',
+    adult_back_drinks: 'assets/char/char_protagonist_adult_back_drinks.webp',
     young_back: 'assets/char/char_protagonist_young_back.webp',
     young_shoulder: 'assets/char/char_protagonist_young_shoulder.webp',
     drinks: 'assets/char/char_protagonist_drinks.webp',
